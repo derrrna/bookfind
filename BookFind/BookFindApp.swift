@@ -11,7 +11,7 @@ import SwiftUI
 struct BookFindApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MyBookshelvesView()
         }
     }
 }
