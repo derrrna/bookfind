@@ -10,14 +10,18 @@ import SwiftData
 
 @Model
 final class Bookshelf {
-    
+
     @Attribute(.unique) var id: UUID
-    
-    var name: String?
-    
-    init(id: UUID, name: String? = nil) {
+
+    var name: String
+    var books: [Book] = []
+
+    init(
+        id: UUID = UUID(),
+        name: String
+    ){
         self.id = id
         self.name = name
     }
-    
+
 }

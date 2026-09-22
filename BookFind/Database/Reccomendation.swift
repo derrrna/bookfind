@@ -10,17 +10,17 @@ import SwiftData
 
 @Model
 final class Reccomendation {
-    
+
     @Attribute(.unique) var id: UUID
-    
+
     //TODO: change type?
     var creationDate: String?
     var book: Book
-    
+
     var reasonAxis: String?
     var reasonConnections: String?
     var swipeState: Bool = true
-    
+
     init(id: UUID, creationDate: String? = nil, book: Book, reasonAxis: String? = nil, reasonConnections: String? = nil, swipeState: Bool) {
         self.id = id
         self.creationDate = creationDate
@@ -29,5 +29,5 @@ final class Reccomendation {
         self.reasonConnections = reasonConnections
         self.swipeState = swipeState
     }
-    
+
 }

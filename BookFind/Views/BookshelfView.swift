@@ -12,39 +12,35 @@ struct BookshelfView: View {
     
     var body: some View {
         
-        NavigationStack {
-            List {
+        List {
+        
             
+            Section {
                 
-                Section {
-                    
-                    
-                } header: {
-                    HStack {
-                        
-                        Text("Books")
-                        Spacer()
-                        Button("", systemImage: "plus"){}
-                        
-                    }.headerProminence(.increased)
-                }
                 
-                Section {
+            } header: {
+                HStack {
                     
+                    Text("Books")
+                    Spacer()
+                    Button("", systemImage: "plus"){}
                     
-                } header: {
-                    HStack {
-                        
-                        Text("Reccommendations")
-                        Spacer()
-                        Button("", systemImage: "wand.and.stars"){}
-                        
-                    }.headerProminence(.increased)
-
-                }
-                
+                }.headerProminence(.increased)
             }
             
+            Section {
+                
+                
+            } header: {
+                HStack {
+                    
+                    Text("Reccommendations")
+                    Spacer()
+                    Button("", systemImage: "wand.and.stars"){}
+                    
+                }.headerProminence(.increased)
+
+            }
             .navigationTitle("View Bookshelf")
             .navigationBarTitleDisplayMode(.inline)
             
@@ -71,5 +67,8 @@ struct BookshelfView: View {
 }
 
 #Preview {
-    BookshelfView()
+    NavigationStack {
+        BookshelfView()
+    }
+
 }

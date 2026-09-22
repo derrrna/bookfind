@@ -6,12 +6,15 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct BookFindApp: App {
     var body: some Scene {
         WindowGroup {
-            MyBookshelvesView()
+            MainTabView()
         }
+        // DATABASE: creates Bookshelf, Book tables
+        .modelContainer(for: [Bookshelf.self, Book.self])
     }
 }
