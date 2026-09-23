@@ -13,7 +13,10 @@ struct MyBookshelvesView: View {
 
     @State private var searchText = ""
     @State private var sortOption = "Date Created"
-    
+
+    // DATABASE
+    @Environment(\.modelContext) private var modelContext
+
     // BOOKSHELVES QUERY
     @Query(sort: \Bookshelf.name) private var shelves: [Bookshelf]
 
@@ -21,7 +24,6 @@ struct MyBookshelvesView: View {
     
     // PLACEHOLDERS
     private let sortOptions = ["Date Created", "Name", "Book Count"]
-
 
     var body: some View {
 
@@ -50,15 +52,17 @@ struct MyBookshelvesView: View {
                 ForEach(shelves) { shelf in
 
                     NavigationLink {
-                        BookshelfView()
+                        BookshelfView(shelf: shelf)
                     } label: {
-                        BookshelfCard(name: shelf.name)
+                        BookshelfCard(shelf: shelf)
                     }
                     .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
 
                 }
+                // DELETE BOOKSHELF
+                .onDelete(perform: deleteShelves)
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -76,7 +80,7 @@ struct MyBookshelvesView: View {
             // ADD BOOKSHELF
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
-                    CreateBookshelfView()
+                    BookshelfEditorView(shelf: nil)
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -87,12 +91,33 @@ struct MyBookshelvesView: View {
             placement: .navigationBarDrawer(displayMode: .always)
         )
     }
+
+
+    private func deleteShelves(at offsets: IndexSet) {
+
+        for index in offsets {
+
+            let shelf = shelves[index]
+
+            // Books only on this shelf + user doesn't want to buy get deleted with it
+            let redundantBooks = shelf.books.filter { book in
+                book.wantToBuy == false && book.shelves.allSatisfy { $0 === shelf }
+            }
+
+            modelContext.delete(shelf)
+
+            for book in redundantBooks {
+                modelContext.delete(book)
+            }
+        }
+    }
+    
 }
 
 
 struct BookshelfCard: View {
 
-    var name: String
+    let shelf: Bookshelf
 
     var body: some View {
 
@@ -105,10 +130,10 @@ struct BookshelfCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
 
-                Text(name)
+                Text(shelf.name)
                     .font(.headline)
-                Text("Created Sep 8 2026")
-                Text("10 books")
+                Text("Created \(shelf.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                Text("\(shelf.books.count) books")
                     .padding(.top, 4)
             }
 

@@ -14,14 +14,17 @@ final class Bookshelf {
     @Attribute(.unique) var id: UUID
 
     var name: String
+    var createdAt: Date = Date()
     var books: [Book] = []
 
     init(
         id: UUID = UUID(),
-        name: String
+        name: String,
+        createdAt: Date = Date()
     ){
         self.id = id
         self.name = name
+        self.createdAt = createdAt
     }
     
 }

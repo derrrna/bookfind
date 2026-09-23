@@ -6,19 +6,21 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct BookshelfView: View {
 
-    // Defaulted so MyBookshelvesView can still call BookshelfView() with no
-    // arguments until the real shelf gets passed in.
-    var bookshelfName: String = "Bookshelf Name"
+    let shelf: Bookshelf
+
+    // DATABASE
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
 
         List {
-            
+
             Section {
-                Text(bookshelfName)
+                Text(shelf.name)
                     .font(.largeTitle.bold())
                     .frame(maxWidth: .infinity, alignment: .center)
                     .listRowSeparator(.hidden)
@@ -27,13 +29,30 @@ struct BookshelfView: View {
 
             Section {
 
+                ForEach(shelf.books) { book in
+                    NavigationLink {
+                        BookView(book: book)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(book.title)
+                                .font(.headline)
+                            if let authors = book.authors, authors.isEmpty == false {
+                                Text(authors.joined(separator: ", "))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                // REMOVE BOOK
+                .onDelete(perform: removeBooks)
 
             } header: {
                 HStack {
 
                     Text("Books")
                     Spacer()
-                    Button("", systemImage: "plus"){}
+                    Button("", systemImage: "plus"){ addPlaceholderBook() }
 
                 }
             }
@@ -62,12 +81,45 @@ struct BookshelfView: View {
 
             // Edit button
             ToolbarItem(placement: .topBarTrailing) {
-                Button(
-                    "Edit",
-                    systemImage: "square.and.pencil"
-                ) {
-                    //TODO
+                NavigationLink {
+                    BookshelfEditorView(shelf: shelf, bookshelfName: shelf.name)
+                } label: {
+                    Image(systemName: "square.and.pencil")
                 }
+                
+            }
+        }
+    }
+
+
+    // PLACEHOLDER BOOK, W8 replaces this with the Google Books search
+    private func addPlaceholderBook() {
+
+        let book = Book(
+            title: "Flowers for Algernon",
+            authors: ["Daniel Keyes"],
+            isbn13: "9781857989380",
+            publishDate: "1966",
+            pageCount: "311",
+            synopsis: "Charlie Gordon undergoes surgery to raise his intelligence.",
+            genres: ["Science Fiction"]
+        )
+
+        modelContext.insert(book)
+        shelf.books.append(book)
+    }
+
+
+    private func removeBooks(at offsets: IndexSet) {
+
+        for index in offsets {
+
+            let book = shelf.books[index]
+            shelf.books.remove(at: index)
+
+            // Not on any other shelf and not wanted, so nothing points at it
+            if book.shelves.isEmpty && book.wantToBuy == false {
+                modelContext.delete(book)
             }
         }
     }
@@ -76,6 +128,7 @@ struct BookshelfView: View {
 
 #Preview {
     NavigationStack {
-        BookshelfView()
+        BookshelfView(shelf: Bookshelf(name: "Bookshelf Name"))
     }
+    .modelContainer(for: [Bookshelf.self, Book.self], inMemory: true)
 }

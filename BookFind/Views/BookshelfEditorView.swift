@@ -1,5 +1,5 @@
 //
-//  CreateBookshelfView.swift
+//  BookshelfEditorView.swift
 //  BookFind
 //
 //  Created by Danna Pabayo on 23/9/2026.
@@ -8,17 +8,15 @@
 import SwiftUI
 import SwiftData
 
-struct CreateBookshelfView: View {
+struct BookshelfEditorView: View {
 
-    
     @Environment(\.dismiss) private var dismiss
-    //TODO: Do I put this here? is this the best spot?
     @Environment(\.modelContext) private var modelContext
-    
-    // TODO: ERROR HANDLING
-    
 
-    @State private var bookshelfName: String = ""
+    // nil is create, anything else is edit
+    var shelf: Bookshelf? = nil
+
+    @State var bookshelfName: String = ""
 
     var body: some View {
 
@@ -28,37 +26,40 @@ struct CreateBookshelfView: View {
                     .textInputAutocapitalization(.words)
             }
         }
-        .navigationTitle("Create Bookshelf")
+        .navigationTitle(shelf == nil ? "Create Bookshelf" : "Edit Bookshelf")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
 
             // SAVE
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    createBookshelf()
+                    saveBookshelf()
                     dismiss()
                 } label: {
                     Image(systemName: "checkmark")
                 }
+                .disabled(trimmedName.isEmpty)
             }
         }
     }
-    
-    private func createBookshelf() {
-        
-        //TODO: fix
-        guard bookshelfName.isEmpty == false else { return }
-        
-        let bookshelf = Bookshelf(name: bookshelfName)
-        modelContext.insert(bookshelf)
-        
+
+    private var trimmedName: String {
+        bookshelfName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func saveBookshelf() {
+        if let shelf {
+            shelf.name = trimmedName
+        } else {
+            modelContext.insert(Bookshelf(name: trimmedName))
+        }
     }
 
 }
 
 #Preview {
     NavigationStack {
-        CreateBookshelfView()
+        BookshelfEditorView()
     }
     .modelContainer(for: [Bookshelf.self, Book.self], inMemory: true)
 }
