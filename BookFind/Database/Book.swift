@@ -25,7 +25,7 @@ final class Book {
     var isbn13: String?
     var coverImage: String?
     var publishDate: String?
-    var pageCount: String?
+    var pageCount: Int?
     var synopsis: String?
     var genres: [String]?
     var wantToBuy: Bool = false
@@ -42,7 +42,7 @@ final class Book {
         isbn13: String? = nil,
         coverImage: String? = nil,
         publishDate: String? = nil,
-        pageCount: String? = nil,
+        pageCount: Int? = nil,
         synopsis: String? = nil,
         genres: [String]? = nil,
         wantToBuy: Bool = false

@@ -50,7 +50,7 @@ struct BookView: View {
                 }
 
                 if let pageCount = book.pageCount {
-                    LabeledContent("Pages", value: pageCount)
+                    LabeledContent("Pages", value: "\(pageCount)")
                 }
 
                 if let genres = book.genres, genres.isEmpty == false {

@@ -6,13 +6,31 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B1F7BF363063785E00284E89 /* Secrets.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = B1F7BF353063785E00284E89 /* Secrets.xcconfig */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		B174B1503062648000319A18 /* BookFind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookFind.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1F7BF353063785E00284E89 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B1F7BF383063793000284E89 /* Exceptions for "BookFind" folder in "BookFind" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B174B14F3062648000319A18 /* BookFind */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B174B1523062648000319A18 /* BookFind */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B1F7BF383063793000284E89 /* Exceptions for "BookFind" folder in "BookFind" target */,
+			);
 			path = BookFind;
 			sourceTree = "<group>";
 		};
@@ -32,6 +50,7 @@
 		B174B1473062648000319A18 = {
 			isa = PBXGroup;
 			children = (
+				B1F7BF353063785E00284E89 /* Secrets.xcconfig */,
 				B174B1523062648000319A18 /* BookFind */,
 				B174B1513062648000319A18 /* Products */,
 			);
@@ -109,6 +128,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1F7BF363063785E00284E89 /* Secrets.xcconfig in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -127,6 +147,7 @@
 /* Begin XCBuildConfiguration section */
 		B174B1593062648700319A18 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1F7BF353063785E00284E89 /* Secrets.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -190,6 +211,7 @@
 		};
 		B174B15A3062648700319A18 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1F7BF353063785E00284E89 /* Secrets.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -253,6 +275,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BookFind/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -284,6 +307,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BookFind/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
