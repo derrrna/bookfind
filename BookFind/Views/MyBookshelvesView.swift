@@ -6,16 +6,22 @@
 //
 
 import SwiftUI
+import SwiftData
 
 
 struct MyBookshelvesView: View {
 
     @State private var searchText = ""
     @State private var sortOption = "Date Created"
+    
+    // BOOKSHELVES QUERY
+    @Query(sort: \Bookshelf.name) private var shelves: [Bookshelf]
 
+    // ERROR HANDLING
+    
     // PLACEHOLDERS
     private let sortOptions = ["Date Created", "Name", "Book Count"]
-    private let placeholderShelves = ["Bookshelf Name", "bell hooks", "Nietzsche"]
+
 
     var body: some View {
 
@@ -24,7 +30,7 @@ struct MyBookshelvesView: View {
             // COUNT + SORT
             HStack {
 
-                Text("\(placeholderShelves.count) Bookshelves")
+                Text("\(shelves.count) Bookshelves")
                     .foregroundStyle(.secondary)
 
                 Spacer()
@@ -41,12 +47,12 @@ struct MyBookshelvesView: View {
 
             // BOOKSHELVES
             List {
-                ForEach(placeholderShelves, id: \.self) { name in
+                ForEach(shelves) { shelf in
 
                     NavigationLink {
                         BookshelfView()
                     } label: {
-                        BookshelfCard(name: name)
+                        BookshelfCard(name: shelf.name)
                     }
                     .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
                     .listRowSeparator(.hidden)
@@ -69,8 +75,8 @@ struct MyBookshelvesView: View {
 
             // ADD BOOKSHELF
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    // TODO: create a bookshelf
+                NavigationLink {
+                    CreateBookshelfView()
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -120,5 +126,6 @@ struct BookshelfCard: View {
 #Preview {
     NavigationStack {
         MyBookshelvesView()
+            .modelContainer(for: [Bookshelf.self, Book.self], inMemory: true)
     }
 }
