@@ -60,9 +60,34 @@ final class Book {
         self.wantToBuy = wantToBuy
     }
     
-    func createBook() {
-        
-        
+    // Builds a Book out of a Google Books search result
+    convenience init(googleBookData: GoogleBookData) {
+
+        self.init(
+            title: googleBookData.title,
+            googleId: googleBookData.id,
+            authors: googleBookData.authors,
+            isbn13: googleBookData.isbn13,
+            coverImage: googleBookData.coverImage,
+            publishDate: googleBookData.publishDate,
+            pageCount: googleBookData.pageCount,
+            synopsis: googleBookData.synopsis,
+            genres: googleBookData.genres
+        )
+    }
+
+    // Duplicate check. Google ID first, then ISBN, then title and author
+    func represents(_ googleBookData: GoogleBookData) -> Bool {
+
+        if let googleId {
+            return googleId == googleBookData.id
+        }
+
+        if let isbn13, let resultISBN = googleBookData.isbn13 {
+            return isbn13 == resultISBN
+        }
+
+        return title == googleBookData.title && authors == googleBookData.authors
     }
 
 }

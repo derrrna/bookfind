@@ -52,7 +52,11 @@ struct BookshelfView: View {
 
                     Text("Books")
                     Spacer()
-                    Button("", systemImage: "plus"){ addPlaceholderBook() }
+                    NavigationLink {
+                        SearchBooksView(shelf: shelf)
+                    } label: {
+                        Image(systemName: "plus")
+                    }
 
                 }
             }
@@ -89,24 +93,6 @@ struct BookshelfView: View {
                 
             }
         }
-    }
-
-
-    // PLACEHOLDER BOOK, W8 replaces this with the Google Books search
-    private func addPlaceholderBook() {
-
-        let book = Book(
-            title: "Flowers for Algernon",
-            authors: ["Daniel Keyes"],
-            isbn13: "9781857989380",
-            publishDate: "1966",
-            pageCount: "311",
-            synopsis: "Charlie Gordon undergoes surgery to raise his intelligence.",
-            genres: ["Science Fiction"]
-        )
-
-        modelContext.insert(book)
-        shelf.books.append(book)
     }
 
 

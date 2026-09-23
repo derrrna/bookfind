@@ -21,10 +21,7 @@ struct BookView: View {
             Section {
                 VStack(spacing: 16) {
 
-                    // Placeholder for the cover image
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(.gray.opacity(0.35))
-                        .frame(width: 180, height: 260)
+                    coverSection
 
                     Text(book.title)
                         .font(.largeTitle.bold())
@@ -57,6 +54,13 @@ struct BookView: View {
                     LabeledContent("Genres", value: genres.joined(separator: ", "))
                 }
             }
+
+            // SYNOPSIS
+            if let synopsis = book.synopsis, synopsis.isEmpty == false {
+                Section("Synopsis") {
+                    Text(synopsis)
+                }
+            }
         }
         .navigationTitle("View Book")
         .navigationBarTitleDisplayMode(.inline)
@@ -74,6 +78,46 @@ struct BookView: View {
 
     }
 
+    // COVER IMAGE
+    @ViewBuilder
+    private var coverSection: some View {
+
+        ZStack {
+
+            RoundedRectangle(cornerRadius: 8)
+                .fill(.gray.opacity(0.35))
+                .frame(width: 180, height: 260)
+
+            if let coverImage = book.coverImage, let url = URL(string: coverImage) {
+
+                AsyncImage(url: url) { phase in
+
+                    switch phase {
+                    case let .success(image):
+                        image
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 180, maxHeight: 260)
+                    case .empty:
+                        ProgressView()
+                    case .failure:
+                        coverPlaceholder
+                    @unknown default:
+                        coverPlaceholder
+                    }
+                }
+            } else {
+                coverPlaceholder
+            }
+        }
+    }
+
+    private var coverPlaceholder: some View {
+        Image(systemName: "book.closed")
+            .font(.system(size: 56))
+            .foregroundStyle(.secondary)
+    }
+
     private func toggleWantToBuy() {
         book.wantToBuy.toggle()
     }
@@ -88,7 +132,7 @@ struct BookView: View {
                 authors: ["J.K. Rowling"],
                 isbn13: "9781408855676",
                 publishDate: "1999",
-                pageCount: "480",
+                pageCount: 480,
                 genres: ["Fantasy", "Young Adult"]
             )
         )

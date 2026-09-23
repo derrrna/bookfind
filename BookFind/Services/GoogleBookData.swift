@@ -15,17 +15,17 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
     let isbn13: String?
     let coverImage: String?
     let publishDate: String?
-    let pageCount: String?
+    let pageCount: Int?
     let synopsis: String?
     let genres: [String]?
 
 
+    // id sits at the top of the item, everything else is inside volumeInfo
     private enum CodingKeys: String, CodingKey {
         case id
         case volumeInfo
     }
 
-    // NESTS
     private enum VolumeInfoKeys: String, CodingKey {
         case title
         case authors
@@ -42,10 +42,12 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
         case thumbnail
     }
 
+    // One entry of industryIdentifiers, e.g. ISBN_13 / 9781857989380
     private struct IndustryIdentifier: Decodable {
         let type: String
         let identifier: String
     }
+
 
     init(from decoder: Decoder) throws {
 
@@ -71,13 +73,9 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
         )
         isbn13 = identifiers?.first { $0.type == "ISBN_13" }?.identifier
 
-        // PAGE COUNT, 0 = nil for Google
-        if let pages = try volumeInfo.decodeIfPresent(Int.self, forKey: .pageCount),
-           pages > 0 {
-            pageCount = String(pages)
-        } else {
-            pageCount = nil
-        }
+        // PAGE COUNT, 0 means Google doesn't know so treat it as missing
+        let pages = try volumeInfo.decodeIfPresent(Int.self, forKey: .pageCount)
+        pageCount = pages == 0 ? nil : pages
 
         // COVER IMAGE, thumbnail first then the small one, always over https
         if let imageLinks = try? volumeInfo.nestedContainer(
