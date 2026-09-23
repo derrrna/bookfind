@@ -23,8 +23,6 @@ struct CreateBookshelfView: View {
     var body: some View {
 
         Form {
-            // A Section header is what draws the uppercase grey label above
-            // the field. Same thing W6's QuestEditorView does on line 31.
             Section("Bookshelf Name") {
                 TextField("Enter name", text: $bookshelfName)
                     .textInputAutocapitalization(.words)
@@ -35,8 +33,6 @@ struct CreateBookshelfView: View {
         .toolbar {
 
             // SAVE
-            // confirmationAction is the trailing slot. The back chevron on the
-            // left comes free from the NavigationStack, so it isn't declared.
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     createBookshelf()

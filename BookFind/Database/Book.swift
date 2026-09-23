@@ -59,5 +59,10 @@ final class Book {
         self.genres = genres
         self.wantToBuy = wantToBuy
     }
+    
+    func createBook() {
+        
+        
+    }
 
 }

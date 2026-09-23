@@ -10,7 +10,9 @@ import SwiftData
 
 struct BookView: View {
 
-    var fakeData = [["Author", "Author Name"], ["ISBN13", "ISBN13"]]
+    @Environment(\.modelContext) private var modelContext
+
+    var book: Book
 
     var body: some View {
 
@@ -19,56 +21,77 @@ struct BookView: View {
             Section {
                 VStack(spacing: 16) {
 
-                    // Placeholder for cover image
+                    // Placeholder for the cover image
                     RoundedRectangle(cornerRadius: 8)
                         .fill(.gray.opacity(0.35))
                         .frame(width: 180, height: 260)
 
-                    Text("Book Name")
+                    Text(book.title)
                         .font(.largeTitle.bold())
-                    
-                    Button {
-                        //TODO: Want to Buy
-                        
-                    } label: {
-                        Text("Want to Buy")
-                    }
+                        .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
 
-            // BOOK INFORMATION
-            Section("BOOK DETAILS") {
-                ForEach(fakeData, id: \.self) { pair in
-                    LabeledContent(pair[0], value: pair[1])
+            Section {
+
+                if let authors = book.authors, authors.isEmpty == false {
+                    LabeledContent("Author", value: authors.joined(separator: ", "))
+                }
+
+                if let isbn13 = book.isbn13 {
+                    LabeledContent("ISBN13", value: isbn13)
+                }
+
+                if let publishDate = book.publishDate {
+                    LabeledContent("Published", value: publishDate)
+                }
+
+                if let pageCount = book.pageCount {
+                    LabeledContent("Pages", value: pageCount)
+                }
+
+                if let genres = book.genres, genres.isEmpty == false {
+                    LabeledContent("Genres", value: genres.joined(separator: ", "))
                 }
             }
-
-        
         }
         .navigationTitle("View Book")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
 
-            // ADD TO SHELF
+            // WANT TO BUY
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    // TODO: Add to shelf
+                    toggleWantToBuy()
                 } label: {
-                    Image(systemName: "checkmark")
+                    Image(systemName: book.wantToBuy ? "checkmark.circle.fill" : "checkmark")
                 }
             }
         }
 
     }
 
+    private func toggleWantToBuy() {
+        book.wantToBuy.toggle()
+    }
+
 }
 
 #Preview {
     NavigationStack {
-        BookView()
+        BookView(
+            book: Book(
+                title: "Harry Potter and the Prisoner of Azkaban",
+                authors: ["J.K. Rowling"],
+                isbn13: "9781408855676",
+                publishDate: "1999",
+                pageCount: "480",
+                genres: ["Fantasy", "Young Adult"]
+            )
+        )
     }
     .modelContainer(for: [Bookshelf.self, Book.self], inMemory: true)
 }
