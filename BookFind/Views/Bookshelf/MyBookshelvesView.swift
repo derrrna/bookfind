@@ -74,6 +74,7 @@ struct MyBookshelvesView: View {
             
             // BOOKSHELVES
             List {
+                
                 ForEach(filteredShelves) { shelf in
                     
                     NavigationLink {
@@ -86,12 +87,13 @@ struct MyBookshelvesView: View {
                     .listRowBackground(Color.clear)
                     
                 }
-                // DELETE BOOKSHELF. nil while searching, so the swipe action is absent
-                // and the IndexSet can never be out of step with filteredShelves.
+                // DELETE BOOKSHELF
                 .onDelete(perform: deleteShelves)
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .background(Color.pageBackground)
+            .padding(.vertical, 12)
         }
         
         // TITLES

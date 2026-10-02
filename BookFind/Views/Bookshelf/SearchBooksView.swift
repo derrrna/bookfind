@@ -24,7 +24,7 @@ struct SearchBooksView: View {
     var body: some View {
 
         List {
-
+            
             if viewModel.searchResults.isEmpty && viewModel.isLoading == false {
                 Section {
                     Text("Search for a book title to load Google Books results.")
@@ -68,7 +68,11 @@ struct SearchBooksView: View {
         .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
 
-        .searchable(text: $viewModel.searchText, prompt: "Search")
+        .searchable(
+            text: $viewModel.searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Search books"
+        )
         .searchPresentationToolbarBehavior(.avoidHidingContent)
 
         .onSubmit(of: .search) {

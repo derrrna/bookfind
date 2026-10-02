@@ -10,5 +10,5 @@ import SwiftUI
 extension Color {
     static let brandPrimary = Color("#731D1C")
     static let brandAccent = Color.brown
-    static let pageBackground = Color("#F6EFEE")
+    static let pageBackground = Color(red: 0.965, green: 0.937, blue: 0.933)
 }

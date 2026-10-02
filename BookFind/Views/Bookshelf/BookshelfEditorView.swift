@@ -39,7 +39,19 @@ struct BookshelfEditorView: View {
                     Image(systemName: "checkmark")
                 }
                 .disabled(trimmedName.isEmpty)
+                .foregroundStyle(Color.brandAccent)
             }
+            
+            // EXIT OUT
+            ToolbarItem(placement: .cancellationAction) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                
+            }
+            
         }
     }
 

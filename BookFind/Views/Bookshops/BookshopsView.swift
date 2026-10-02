@@ -6,12 +6,16 @@
 //
 
 import SwiftUI
+import MapKit
 
 struct BookshopsView: View {
     
     var body: some View {
         
-        
+        Map {
+            
+        }
+        .mapControlVisibility(.hidden)
     }
     
 }
