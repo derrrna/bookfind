@@ -33,7 +33,8 @@ enum SortOptions: String, CaseIterable, Identifiable {
  */
 struct MyBookshelvesView: View {
     
-    @State private var searchText = ""
+    // FILTER + SORT
+    @State private var searchText: String = ""
     @State private var sortOption: SortOptions = .date
     
     // DATABASE
@@ -42,7 +43,11 @@ struct MyBookshelvesView: View {
     // BOOKSHELVES QUERY
     @Query(sort: \Bookshelf.name) private var shelves: [Bookshelf]
     
-    // ERROR HANDLING
+    // CREATING SHELF
+    @State private var isCreatingShelf: Bool = false
+    
+    // TODO: ERROR HANDLING
+    @Environment(\.dismiss) var dismiss
     
     var body: some View {
         
@@ -54,7 +59,9 @@ struct MyBookshelvesView: View {
             if searchText.isEmpty {
                 HStack {
                     Spacer()
+                    
                     // FILTER FOR SORTING
+                    
                     Picker("Sort", selection: $sortOption) {
                         ForEach(SortOptions.allCases) { option in
                             Text(option.title).tag(option)
@@ -89,7 +96,7 @@ struct MyBookshelvesView: View {
         
         // TITLES
         .navigationTitle("My Bookshelves")
-        .navigationSubtitle("\(shelves.count) Bookshelves")
+        .navigationSubtitle("Total Bookshelves (\(shelves.count))")
         .navigationBarTitleDisplayMode(.large)
         
         // TOOLBAR
@@ -97,18 +104,29 @@ struct MyBookshelvesView: View {
             
             // ADD BOOKSHELF
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    BookshelfEditorView(shelf: nil)
+                Button {
+                    isCreatingShelf = true
                 } label: {
                     Image(systemName: "plus")
                 }
             }
         }
+        
+        // SEARCHBAR
         .searchable(
             text: $searchText,
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search all bookshelves"
         )
+        
+        // ACTION SHEET FOR ADDING SHELF
+        .sheet(isPresented: $isCreatingShelf) {
+            NavigationStack {
+                BookshelfEditorView(shelf: nil)
+            }
+            .presentationDetents([.medium])
+        }
+        
     }
     
     /**
@@ -117,8 +135,7 @@ struct MyBookshelvesView: View {
      */
     private var filteredShelves: [Bookshelf] {
         
-        // sort first
-        
+        // sort first and then filter for the search
         let sortedShelves = sortShelves(shelves)
         
         guard !searchText.isEmpty else { return sortedShelves }
