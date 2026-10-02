@@ -8,7 +8,6 @@
 import SwiftUI
 import SwiftData
 
-
 struct MyBookshelvesView: View {
     
     @State private var searchText = ""
@@ -28,10 +27,8 @@ struct MyBookshelvesView: View {
     var body: some View {
         
         VStack(alignment: .leading, spacing: 0) {
-            
-            Spacer()
-            
-            // COUNT + SORT
+
+        
             HStack {
                 Spacer()
                 
@@ -41,6 +38,7 @@ struct MyBookshelvesView: View {
                         Text(option)
                     }
                 }
+
             }
             .padding(.horizontal)
             .padding(.vertical, 12)
@@ -63,8 +61,9 @@ struct MyBookshelvesView: View {
                 .onDelete(perform: deleteShelves)
             }
             .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
         }
+        .background(Color.pageBackground)
         
         // TITLES
         .navigationTitle("My Bookshelves")
