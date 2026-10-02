@@ -8,10 +8,33 @@
 import SwiftUI
 import SwiftData
 
+/**
+ The sort options for bookshelves.
+ */
+enum SortOptions: String, CaseIterable, Identifiable {
+    
+    case date
+    case name
+    case bookCount
+    
+    var id: Self {self}
+    
+    var title: String {
+        switch self {
+        case .date:      return "Date Created"
+        case .name:      return "Name"
+        case .bookCount: return "Book Count"
+        }
+    }
+}
+
+/**
+ MyBookshelvesView (homepage).
+ */
 struct MyBookshelvesView: View {
     
     @State private var searchText = ""
-    @State private var sortOption = "Date Created"
+    @State private var sortOption: SortOptions = .date
     
     // DATABASE
     @Environment(\.modelContext) private var modelContext
@@ -21,27 +44,26 @@ struct MyBookshelvesView: View {
     
     // ERROR HANDLING
     
-    // PLACEHOLDERS
-    private let sortOptions = ["Date Created", "Name", "Book Count"]
-    
     var body: some View {
         
         VStack(alignment: .leading, spacing: 0) {
-
-        
-            HStack {
-                Spacer()
-                
-                // FILTER FOR SORTING
-                Picker("Sort", selection: $sortOption) {
-                    ForEach(sortOptions, id: \.self) { option in
-                        Text(option)
+            
+            Spacer()
+            
+            // SORT (Hidden while a search is active.
+            if searchText.isEmpty {
+                HStack {
+                    Spacer()
+                    // FILTER FOR SORTING
+                    Picker("Sort", selection: $sortOption) {
+                        ForEach(SortOptions.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
                     }
                 }
-
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 12)
             
             // BOOKSHELVES
             List {
@@ -52,18 +74,18 @@ struct MyBookshelvesView: View {
                     } label: {
                         BookshelfCard(shelf: shelf)
                     }
-                    .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
                 }
-                // DELETE BOOKSHELF
+                // DELETE BOOKSHELF. nil while searching, so the swipe action is absent
+                // and the IndexSet can never be out of step with filteredShelves.
                 .onDelete(perform: deleteShelves)
             }
             .listStyle(.plain)
-            .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
+            .scrollContentBackground(.hidden)
         }
-        .background(Color.pageBackground)
         
         // TITLES
         .navigationTitle("My Bookshelves")
@@ -95,11 +117,29 @@ struct MyBookshelvesView: View {
      */
     private var filteredShelves: [Bookshelf] {
         
-        guard !searchText.isEmpty else { return shelves }
-        return shelves.filter { shelf in
+        // sort first
+        
+        let sortedShelves = sortShelves(shelves)
+        
+        guard !searchText.isEmpty else { return sortedShelves }
+        return sortedShelves.filter { shelf in
             shelf.name.localizedCaseInsensitiveContains(searchText)
         }
         
+    }
+    
+    /**
+     SORT SHELVES
+     */
+    private func sortShelves(_ list: [Bookshelf]) -> [Bookshelf] {
+        switch sortOption {
+        case .date:
+            return list.sorted { $0.createdAt > $1.createdAt }
+        case .name:
+            return list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .bookCount:
+            return list.sorted { $0.books.count > $1.books.count }
+        }
     }
     
     /**
@@ -109,7 +149,7 @@ struct MyBookshelvesView: View {
     private func deleteShelves(at offsets: IndexSet) {
         for index in offsets {
             
-            let shelf = shelves[index]
+            let shelf = filteredShelves[index]
             
             // Books only on this shelf + user doesn't want to buy get deleted with it
             let redundantBooks = shelf.books.filter { book in
@@ -125,7 +165,9 @@ struct MyBookshelvesView: View {
     }
 }
 
-
+/**
+ Represents what a single bookshelf looks like on the list.
+ */
 struct BookshelfCard: View {
     
     let shelf: Bookshelf
