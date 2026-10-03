@@ -32,6 +32,8 @@ final class SearchBooksViewModel {
     // 40 is highest Google Books accepts
     private static let maximumResults = 40
 
+    
+    //TODO: maybe add the error handling here?
     private enum SearchError: LocalizedError {
         
         case invalidResponse

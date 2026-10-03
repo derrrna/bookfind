@@ -18,8 +18,7 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
     let pageCount: Int?
     let synopsis: String?
     let genres: [String]?
-
-
+    
     // id sits at the top of the item, everything else is inside volumeInfo
     private enum CodingKeys: String, CodingKey {
         case id
