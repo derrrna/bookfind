@@ -75,7 +75,8 @@ struct BookshopsMapView: View {
                         ? displayedRoute?.route : nil,
                     isCalculatingRoute: pendingRouteDestinationID == selectedLocation.id,
                     onShowRoute: { beginRoute(to: selectedLocation) },
-                    onClearRoute: clearRoute
+                    onClearRoute: clearRoute,
+                    onOpenInMaps: { openInMaps(selectedLocation) }
                 )
                 .padding(.horizontal)
                 .padding(.bottom, 8)
@@ -198,6 +199,26 @@ struct BookshopsMapView: View {
         displayedRoute = nil
         pendingRouteDestinationID = nil
     }
+    
+    /**
+     Opens the selected bookshop in the Maps app with driving directions
+     from the user's current location.
+     */
+    private func openInMaps(_ location: BookshopLocation) {
+        let mapItem = MKMapItem(
+            location: CLLocation(latitude: location.latitude, longitude: location.longitude),
+            address: nil
+        )
+        mapItem.name = location.title
+
+        let opened = mapItem.openInMaps(
+            launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving]
+        )
+
+        if !opened {
+            showRouteError("Maps could not be opened for this bookshop.")
+        }
+    }
 
     /**
      TODO
@@ -224,8 +245,10 @@ private struct AnnotationCard: View {
     let location: BookshopLocation
     let route: MKRoute?
     let isCalculatingRoute: Bool
+    
     let onShowRoute: () -> Void
     let onClearRoute: () -> Void
+    let onOpenInMaps: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -266,6 +289,12 @@ private struct AnnotationCard: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(isCalculatingRoute)
             }
+            
+            // OPENING IN MAPS
+            Button("Open in Maps",
+                   systemImage: "map.fill",
+                   action: onOpenInMaps)
+            
         }
         .frame(maxWidth: 420, alignment: .leading)
         .padding()
@@ -273,6 +302,7 @@ private struct AnnotationCard: View {
         .shadow(radius: 4, y: 2)
     }
 
+    
     private func distanceText(for route: MKRoute) -> String {
         if route.distance >= 1_000 {
             return String(format: "%.1f km", route.distance / 1_000)
