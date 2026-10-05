@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import MapKit
 
 /**
  Bookshop List View
@@ -14,6 +15,10 @@ struct BookshopListView: View {
     
     @State private var locations = BookshopLocation.defaults
     @State private var selectedLocationID: BookshopLocation.ID?
+    
+    // Search
+    @State private var locationProvider = LocationProvider()
+    private let searchService = BookshopSearch()
     
     var body: some View {
         NavigationSplitView {
@@ -51,8 +56,29 @@ struct BookshopListView: View {
             
         }
         .navigationSplitViewStyle(.balanced)
+        
+        // FINDING NEARBY BOOKSHOPS WITH MK
+        .task {
+            locationProvider.requestLocation { result in
+                switch result {
+                    
+                // When user location is successfully provided
+                case .success(let coordinate):
+                    Task {
+                        do {
+                           let items = try await searchService.search(near: coordinate)
+                           locations = items
+                       } catch {
+                           print("search failed:", error.localizedDescription)
+                       }
+                   }
+                    //TODO: handle error later
+               case .failure(let error):
+                   print("location failed:", error.localizedDescription)
+               }
+            }
+        }
     }
-    
 }
 
 /**

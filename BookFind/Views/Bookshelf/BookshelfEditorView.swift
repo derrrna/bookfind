@@ -39,7 +39,7 @@ struct BookshelfEditorView: View {
                     Image(systemName: "checkmark")
                 }
                 .disabled(trimmedName.isEmpty)
-                .foregroundStyle(Color.brandAccent)
+                .foregroundStyle(Color.accentColor)
             }
             
             // EXIT OUT

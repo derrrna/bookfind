@@ -49,6 +49,30 @@ struct MyBookshelvesView: View {
     // TODO: ERROR HANDLING
     @Environment(\.dismiss) var dismiss
     
+    // INIT: This section modifies the navigation bar's appearance.
+    init() {
+        
+        let appearance = UINavigationBarAppearance()
+        
+        // TITLE text modification ("My Bookshelves")
+        appearance.largeTitleTextAttributes = [
+            .foregroundColor: UIColor(Color.brandPrimary)
+        ]
+        
+        // SUBTITLE text modification ("Bookshelves count")
+        appearance.subtitleTextAttributes = [
+            .foregroundColor: UIColor(Color.brandPrimary),
+            .font: UIFont.systemFont(ofSize: 18)
+        ]
+        
+        UINavigationBar.appearance().scrollEdgeAppearance = appearance
+        UINavigationBar.appearance().standardAppearance = appearance
+        UINavigationBar.appearance().compactAppearance = appearance
+        UINavigationBar.appearance().compactScrollEdgeAppearance = appearance
+        appearance.configureWithTransparentBackground()
+        
+    }
+    
     var body: some View {
         
         VStack(alignment: .leading, spacing: 0) {
@@ -61,10 +85,11 @@ struct MyBookshelvesView: View {
                     Spacer()
                     
                     // FILTER FOR SORTING
-                    
                     Picker("Sort", selection: $sortOption) {
                         ForEach(SortOptions.allCases) { option in
-                            Text(option.title).tag(option)
+                            Text(option.title)
+                                .tag(option)
+                                .fontWeight(.bold)
                         }
                     }
                 }
@@ -92,13 +117,13 @@ struct MyBookshelvesView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color.pageBackground)
+            .background(Color.brandBackground)
             .padding(.vertical, 12)
         }
         
         // TITLES
         .navigationTitle("My Bookshelves")
-        .navigationSubtitle("Total Bookshelves (\(shelves.count))")
+        .navigationSubtitle("\(shelves.count) Total Bookshelves")
         .navigationBarTitleDisplayMode(.large)
         
         // TOOLBAR
@@ -111,6 +136,9 @@ struct MyBookshelvesView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.circle)
+                
             }
         }
         

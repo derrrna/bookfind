@@ -13,7 +13,7 @@ struct BookFindApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView()
-                .tint(.brandAccent)
+                .tint(Color.accentColor)
         }
         // DATABASE: creates Bookshelf, Book tables
         .modelContainer(for: [Bookshelf.self, Book.self])

@@ -16,16 +16,16 @@ struct MainTabView: View {
             NavigationStack {
                 MyBookshelvesView()
             }
-            .tabItem { Label("Bookshelves", systemImage: "map.fill") }
+            .tabItem { Label("Bookshelves", systemImage: "books.vertical.fill") }
             
             // Note: BookshopListView is already a Navigation container.
             BookshopListView()
-                .tabItem { Label("Bookshops", systemImage: "checkmark.seal.fill") }
+                .tabItem { Label("Bookshops", systemImage: "mappin.and.ellipse") }
 
             NavigationStack {
                 WishlistView()
             }
-            .tabItem { Label("Wishlist", systemImage: "person.crop.circle.fill") }
+            .tabItem { Label("Wishlist", systemImage: "bag.fill") }
         }
     }
 }
