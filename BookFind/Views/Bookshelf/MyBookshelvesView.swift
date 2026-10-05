@@ -202,37 +202,71 @@ struct MyBookshelvesView: View {
  Represents what a single bookshelf looks like on the list.
  */
 struct BookshelfCard: View {
-    
+
     let shelf: Bookshelf
-    
+
+    // Cover image for the bookshelf. Will grab the first book.
+    private var coverURL: URL? {
+        guard let cover = shelf.books.first?.coverImage else { return nil }
+        return URL(string: cover)
+    }
+
     var body: some View {
-        
+
         HStack(spacing: 12) {
-            HStack(spacing: 12) {
-                
-                // Placeholder for the cover image
+
+            // TODO: COVER, extract because BookView also uses it.
+            ZStack {
                 RoundedRectangle(cornerRadius: 4)
                     .fill(.gray.opacity(0.35))
-                    .frame(width: 70, height: 100)
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    
-                    Text(shelf.name)
-                        .font(.headline)
-                    Text("Created \(shelf.createdAt.formatted(date: .abbreviated, time: .omitted))")
-                    Text("\(shelf.books.count) books")
-                        .padding(.top, 4)
+
+                if let coverURL {
+                    AsyncImage(url: coverURL) { phase in
+                        switch phase {
+                        case let .success(image):
+                            image
+                                .resizable()
+                                .scaledToFill()
+                        case .empty:
+                            ProgressView()
+                        default:
+                            EmptyView()
+                        }
+                    }
                 }
-                
-                Spacer()
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                .gray.opacity(0.15),
-                in: RoundedRectangle(cornerRadius: 12)
-            )
+            .frame(width: 70, height: 100)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+
+            // BOOKSHELF INFORMATION
+            VStack(alignment: .leading, spacing: 4) {
+                Text(shelf.name)
+                    .font(.headline)
+                Text("Created \(shelf.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                Text("\(shelf.books.count) books")
+                    .padding(.top, 4)
+            }
+
+            Spacer()
         }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        
+        // THE BLURRED BACKGROUND
+        .background {
+            if let coverURL {
+                AsyncImage(url: coverURL) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Color.gray.opacity(0.15)
+                }
+                .scaleEffect(1.4)
+                .blur(radius: 25)
+            } else {
+                Color.gray.opacity(0.15)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
