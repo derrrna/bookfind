@@ -49,52 +49,38 @@ struct MyBookshelvesView: View {
     // TODO: ERROR HANDLING
     @Environment(\.dismiss) var dismiss
     
-    // INIT: This section modifies the navigation bar's appearance.
     init() {
-        
-        let appearance = UINavigationBarAppearance()
-        
-        // TITLE text modification ("My Bookshelves")
-        appearance.largeTitleTextAttributes = [
-            .foregroundColor: UIColor(Color.brandPrimary)
-        ]
-        
-        // SUBTITLE text modification ("Bookshelves count")
-        appearance.subtitleTextAttributes = [
-            .foregroundColor: UIColor(Color.brandPrimary),
-            .font: UIFont.systemFont(ofSize: 18)
-        ]
-        
-        UINavigationBar.appearance().scrollEdgeAppearance = appearance
-        UINavigationBar.appearance().standardAppearance = appearance
-        UINavigationBar.appearance().compactAppearance = appearance
-        UINavigationBar.appearance().compactScrollEdgeAppearance = appearance
-        appearance.configureWithTransparentBackground()
-        
+        NavigationBarTheme.apply()
     }
     
     var body: some View {
         
         VStack(alignment: .leading, spacing: 0) {
             
-            Spacer()
-            
-            // SORT (Hidden while a search is active.
             if searchText.isEmpty {
                 HStack {
                     Spacer()
                     
                     // FILTER FOR SORTING
-                    Picker("Sort", selection: $sortOption) {
-                        ForEach(SortOptions.allCases) { option in
-                            Text(option.title)
-                                .tag(option)
-                                .fontWeight(.bold)
+                    Menu {
+                        Picker("Sort", selection: $sortOption) {
+                            ForEach(SortOptions.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
                         }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(sortOption.title)
+                                .fontWeight(.semibold)
+                            Image(systemName: "chevron.up.chevron.down")
+                        }
+                        .foregroundStyle(Color.accentColor)
                     }
+                    
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
+                .background(Color.white)
             }
             
             // BOOKSHELVES
@@ -117,8 +103,8 @@ struct MyBookshelvesView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color.brandBackground)
             .padding(.vertical, 12)
+            .background(Color.brandBackground)
         }
         
         // TITLES
