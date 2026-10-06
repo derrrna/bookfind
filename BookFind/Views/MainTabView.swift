@@ -20,7 +20,7 @@ struct MainTabView: View {
             
             // Note: BookshopListView is already a Navigation container.
             BookshopListView()
-                .tabItem { Label("Bookshops", systemImage: "mappin.and.ellipse") }
+                .tabItem { Label("Bookshops", systemImage: "map") }
 
             NavigationStack {
                 WishlistView()

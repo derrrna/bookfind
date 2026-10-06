@@ -10,7 +10,7 @@ import SwiftUI
 /**
  TODO: write here
  */
-struct BookCover: View {
+struct BookCoverView: View {
 
     let urlString: String?
     let width: CGFloat
@@ -64,7 +64,7 @@ struct BookCover: View {
 
 #Preview {
     HStack(spacing: 16) {
-        BookCover(urlString: nil, width: 70, height: 100)
-        BookCover(urlString: nil, width: 180, height: 260, cornerRadius: 8, fillsFrame: false)
+        BookCoverView(urlString: nil, width: 70, height: 100)
+        BookCoverView(urlString: nil, width: 180, height: 260, cornerRadius: 8, fillsFrame: false)
     }
 }

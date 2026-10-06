@@ -215,7 +215,7 @@ struct BookshelfCard: View {
         HStack(spacing: 12) {
 
             // BOOK COVER
-            BookCover(
+            BookCoverView(
                 urlString: shelf.books.first?.coverImage,
                 width: 70,
                 height: 100

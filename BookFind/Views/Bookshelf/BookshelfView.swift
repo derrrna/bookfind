@@ -41,35 +41,20 @@ struct BookshelfView: View {
                     NavigationLink {
                         BookView(book: book)
                     } label: {
-                        
-                        HStack(spacing: 12) {
-                            
-                            // BOOK COVER
-                            BookCover(
-                                urlString: book.coverImage,
-                                width: 40,
-                                height: 60
-                            )
-                            
-                            // BOOK TITLE + AUTHOR
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(book.title.capitalized)
-                                    .font(.headline)
-                                if let authors = book.authors, authors.isEmpty == false {
-                                    Text(authors.joined(separator: ", ").capitalized)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                    
-                                }
-                            }
-                            
-                            // (i) ICON
-                            Spacer()
-                            Image(systemName: "info.circle")
-                                .foregroundStyle(Color.accentColor)
-                        }
+                        BookRowView(book: book)
+                    }
                     
-                        
+                    // ADDING BOOK TO WISHLIST
+                    .swipeActions(edge: .leading) {
+                        Button {
+                            book.wantToBuy.toggle()
+                        } label: {
+                            Label(
+                                book.wantToBuy ? "Remove" : "Want to Buy",
+                                systemImage: book.wantToBuy ? "star.slash" : "star"
+                            )
+                        }
+                        .tint(Color.accentColor)
                     }
             
                 }

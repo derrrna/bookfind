@@ -30,8 +30,11 @@ struct BookshopListView: View {
                         .tag(location.id)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.brandBackground)
+            
             // TITLE
-            .navigationTitle("Bookshops Near You")
+            .navigationTitle("Nearby Bookshops")
             
             // IF NO LOCATIONS
             .overlay {
@@ -51,8 +54,9 @@ struct BookshopListView: View {
                 locations: locations,
                 selectedLocationID: $selectedLocationID
             )
-            .navigationTitle("Bookshops Map")
+            .navigationTitle("View Map")
             .navigationBarTitleDisplayMode(.inline)
+            // Don't display the main tab view
             
         }
         .navigationSplitViewStyle(.balanced)
@@ -90,12 +94,19 @@ private struct BookshopRow: View {
     let location: BookshopLocation
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 4) {
+            
+            // LOCATION ICON
+            Image(systemName: "mappin.and.ellipse")
+            
+            // LOCATION NAME
             Text(location.title)
                 .font(.headline)
             
-            Text(location.coordinateText)
-                .font(.caption)
+            Spacer()
+            
+            // DISTANCE AWAY
+            Text("INSERT km")
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }

@@ -10,18 +10,19 @@ import SwiftData
 
 struct BookView: View {
 
+    // DATABASE
     @Environment(\.modelContext) private var modelContext
 
+    // BOOK
     var book: Book
 
     var body: some View {
 
         List {
-
             Section {
                 VStack(spacing: 16) {
 
-                    BookCover(
+                    BookCoverView(
                         urlString: book.coverImage,
                         width: 180,
                         height: 260,
@@ -32,13 +33,15 @@ struct BookView: View {
                     Text(book.title)
                         .font(.largeTitle.bold())
                         .multilineTextAlignment(.center)
+                    
+                    // TODO: ADD FAVORITE HERE
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
 
-            Section {
+            Section("Book Information") {
 
                 if let authors = book.authors, authors.isEmpty == false {
                     LabeledContent("Author", value: authors.joined(separator: ", "))
@@ -63,25 +66,20 @@ struct BookView: View {
 
             // SYNOPSIS
             if let synopsis = book.synopsis, synopsis.isEmpty == false {
-                Section("Synopsis") {
+                Section("Book Synopsis") {
                     Text(synopsis)
                 }
             }
         }
+        // BACKGROUND
+        .background(Color.brandBackground)
+        .scrollContentBackground(.hidden)
+        
+        
+        // TITLES
         .navigationTitle("View Book")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-
-            // WANT TO BUY
-            ToolbarItem(placement: .confirmationAction) {
-                Button {
-                    toggleWantToBuy()
-                } label: {
-                    Image(systemName: book.wantToBuy ? "checkmark.circle.fill" : "checkmark")
-                }
-            }
-        }
-
+        
     }
 
 
