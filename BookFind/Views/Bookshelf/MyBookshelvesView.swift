@@ -225,9 +225,16 @@ struct BookshelfCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(shelf.name.capitalized)
                     .font(.headline)
+                    .foregroundStyle(.white)
+                
                 Text("Created \(shelf.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                    .foregroundStyle(.white)
+                    .font(.caption)
+                
                 Text("\(shelf.books.count) books")
                     .padding(.top, 4)
+                    .foregroundStyle(.white)
+                    .font(.caption2)
             }
 
             Spacer()
@@ -245,6 +252,7 @@ struct BookshelfCard: View {
                 }
                 .scaleEffect(1.4)
                 .blur(radius: 25)
+                .shadow(radius: 2, y: 1)
             } else {
                 Color.gray.opacity(0.15)
             }

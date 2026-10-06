@@ -29,6 +29,7 @@ struct BookView: View {
                         cornerRadius: 8,
                         fillsFrame: false
                     )
+                    .shadow(radius: 4, y: 2)
 
                     Text(book.title)
                         .font(.largeTitle.bold())
