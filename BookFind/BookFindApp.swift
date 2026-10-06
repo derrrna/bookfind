@@ -11,10 +11,15 @@ import SwiftData
 @main
 struct BookFindApp: App {
     
+    init () {
+        NavigationBarTheme.apply()
+    }
+
+    
     var body: some Scene {
         WindowGroup {
             MainTabView()
-                .tint(Color.accentColor)
+                .tint(Color.brown)
         }
         // DATABASE: creates Bookshelf, Book tables
         .modelContainer(for: [Bookshelf.self, Book.self])

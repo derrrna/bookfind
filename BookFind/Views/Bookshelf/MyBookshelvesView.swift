@@ -49,10 +49,6 @@ struct MyBookshelvesView: View {
     // TODO: ERROR HANDLING
     @Environment(\.dismiss) var dismiss
     
-    init() {
-        NavigationBarTheme.apply()
-    }
-    
     var body: some View {
         
         VStack(alignment: .leading, spacing: 0) {
@@ -79,8 +75,8 @@ struct MyBookshelvesView: View {
                     
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                .background(Color.white)
+                .padding(.vertical, 16)
+                .background(Color.brandBackground)
             }
             
             // BOOKSHELVES
@@ -103,7 +99,6 @@ struct MyBookshelvesView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .padding(.vertical, 12)
             .background(Color.brandBackground)
         }
         
@@ -127,6 +122,8 @@ struct MyBookshelvesView: View {
                 
             }
         }
+        .toolbarBackground(Color.white, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         
         // SEARCHBAR
         .searchable(
@@ -215,32 +212,16 @@ struct BookshelfCard: View {
 
         HStack(spacing: 12) {
 
-            // TODO: COVER, extract because BookView also uses it.
-            ZStack {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(.gray.opacity(0.35))
-
-                if let coverURL {
-                    AsyncImage(url: coverURL) { phase in
-                        switch phase {
-                        case let .success(image):
-                            image
-                                .resizable()
-                                .scaledToFill()
-                        case .empty:
-                            ProgressView()
-                        default:
-                            EmptyView()
-                        }
-                    }
-                }
-            }
-            .frame(width: 70, height: 100)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            // BOOK COVER
+            BookCover(
+                urlString: shelf.books.first?.coverImage,
+                width: 70,
+                height: 100
+            )
 
             // BOOKSHELF INFORMATION
             VStack(alignment: .leading, spacing: 4) {
-                Text(shelf.name)
+                Text(shelf.name.capitalized)
                     .font(.headline)
                 Text("Created \(shelf.createdAt.formatted(date: .abbreviated, time: .omitted))")
                 Text("\(shelf.books.count) books")

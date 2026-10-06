@@ -31,6 +31,7 @@ struct BookshelfView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+                    .foregroundStyle(Color.brandPrimary)
             }
             
             // BOOKS
@@ -40,16 +41,37 @@ struct BookshelfView: View {
                     NavigationLink {
                         BookView(book: book)
                     } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(book.title)
-                                .font(.headline)
-                            if let authors = book.authors, authors.isEmpty == false {
-                                Text(authors.joined(separator: ", "))
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                        
+                        HStack(spacing: 12) {
+                            
+                            // BOOK COVER
+                            BookCover(
+                                urlString: book.coverImage,
+                                width: 40,
+                                height: 60
+                            )
+                            
+                            // BOOK TITLE + AUTHOR
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(book.title.capitalized)
+                                    .font(.headline)
+                                if let authors = book.authors, authors.isEmpty == false {
+                                    Text(authors.joined(separator: ", ").capitalized)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                    
+                                }
                             }
+                            
+                            // (i) ICON
+                            Spacer()
+                            Image(systemName: "info.circle")
+                                .foregroundStyle(Color.accentColor)
                         }
+                    
+                        
                     }
+            
                 }
                 // REMOVE BOOK
                 .onDelete(perform: removeBooks)
@@ -58,32 +80,56 @@ struct BookshelfView: View {
                 HStack {
                     
                     Text("Books")
+                        .foregroundStyle(Color.brandPrimary)
+                    
                     Spacer()
+                    
+                    // ADD BOOKS
                     NavigationLink {
                         SearchBooksView(shelf: shelf)
                     } label: {
                         Image(systemName: "plus")
+                            .frame(width: 22, height: 22)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.circle)
+                    
                     
                 }
             }
             .headerProminence(.increased)
             
-            //TODO: RECCOMENDATIONS
+            //TODO: RECCOMMENDATIONS
             Section {
                 
             } header: {
                 HStack {
                     
                     Text("Reccommendations")
-                    Spacer()
-                    Button("", systemImage: "wand.and.stars"){}
+                        .foregroundStyle(Color.brandPrimary)
                     
+                    Spacer()
+                    
+                    // GENERATE RECCOMENDATIONS
+                    NavigationLink{
+                        //TODO: Add the reccomendations page
+                    } label: {
+                        Image(systemName: "sparkles")
+                            .frame(width: 22, height: 22)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.circle)
+                
                 }
             }
             .headerProminence(.increased)
             
         }
+        .listSectionSeparator(.hidden)
+        
+        .background(Color.brandBackground)
+        .scrollContentBackground(.hidden)
+        
         // TITLES
         .navigationTitle("View Bookshelf")
         .navigationBarTitleDisplayMode(.inline)
@@ -98,6 +144,8 @@ struct BookshelfView: View {
                 } label: {
                     Image(systemName: "square.and.pencil")
                 }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.circle)
                 
             }
         }

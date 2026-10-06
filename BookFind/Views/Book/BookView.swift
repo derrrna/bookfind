@@ -21,7 +21,13 @@ struct BookView: View {
             Section {
                 VStack(spacing: 16) {
 
-                    coverSection
+                    BookCover(
+                        urlString: book.coverImage,
+                        width: 180,
+                        height: 260,
+                        cornerRadius: 8,
+                        fillsFrame: false
+                    )
 
                     Text(book.title)
                         .font(.largeTitle.bold())
@@ -78,46 +84,19 @@ struct BookView: View {
 
     }
 
-    // COVER IMAGE
-    @ViewBuilder
-    private var coverSection: some View {
 
-        ZStack {
-
-            RoundedRectangle(cornerRadius: 8)
-                .fill(.gray.opacity(0.35))
-                .frame(width: 180, height: 260)
-
-            if let coverImage = book.coverImage, let url = URL(string: coverImage) {
-
-                AsyncImage(url: url) { phase in
-
-                    switch phase {
-                    case let .success(image):
-                        image
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 180, maxHeight: 260)
-                    case .empty:
-                        ProgressView()
-                    case .failure:
-                        coverPlaceholder
-                    @unknown default:
-                        coverPlaceholder
-                    }
-                }
-            } else {
-                coverPlaceholder
-            }
-        }
-    }
-
+    /**
+     Cover placeholder
+     */
     private var coverPlaceholder: some View {
         Image(systemName: "book.closed")
             .font(.system(size: 56))
             .foregroundStyle(.secondary)
     }
 
+    /**
+     Toggling wanting to buy a book
+     */
     private func toggleWantToBuy() {
         book.wantToBuy.toggle()
     }
