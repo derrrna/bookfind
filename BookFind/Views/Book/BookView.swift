@@ -34,8 +34,9 @@ struct BookView: View {
                     Text(book.title)
                         .font(.largeTitle.bold())
                         .multilineTextAlignment(.center)
+                        .foregroundStyle(.brandPrimary)
                     
-                    // TODO: ADD FAVORITE HERE
+                    // TODO: ADD FAVORITE BUTTON HERE
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .listRowSeparator(.hidden)
@@ -64,12 +65,14 @@ struct BookView: View {
                     LabeledContent("Genres", value: genres.joined(separator: ", "))
                 }
             }
+            .foregroundStyle(.brandPrimary)
 
             // SYNOPSIS
             if let synopsis = book.synopsis, synopsis.isEmpty == false {
                 Section("Book Synopsis") {
                     Text(synopsis)
                 }
+                .foregroundStyle(.brandPrimary)
             }
         }
         // BACKGROUND
