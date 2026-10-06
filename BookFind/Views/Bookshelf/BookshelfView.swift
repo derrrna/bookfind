@@ -153,9 +153,9 @@ struct BookshelfView: View {
         // ACTION SHEET - EDIT BOOKSHELF
         .sheet(isPresented: $isEditingShelf) {
             NavigationStack {
-                BookshelfEditorView(shelf: shelf, bookshelfName: shelf.name)
+                BookshelfEditorView(bookshelfName: shelf.name, shelf: shelf)
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.fraction(0.3)])
         }
         
     }

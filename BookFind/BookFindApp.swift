@@ -11,11 +11,6 @@ import SwiftData
 @main
 struct BookFindApp: App {
     
-    init () {
-        NavigationBarTheme.apply()
-    }
-
-    
     var body: some Scene {
         WindowGroup {
             MainTabView()

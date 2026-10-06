@@ -49,6 +49,10 @@ struct MyBookshelvesView: View {
     // TODO: ERROR HANDLING
     @Environment(\.dismiss) var dismiss
     
+    init() {
+        NavigationBarTheme.apply()
+    }
+    
     var body: some View {
         
         VStack(alignment: .leading, spacing: 0) {
@@ -76,7 +80,7 @@ struct MyBookshelvesView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
-                .background(Color.brandBackground)
+                .backgroundStyle(.clear)
             }
             
             // BOOKSHELVES
@@ -122,8 +126,6 @@ struct MyBookshelvesView: View {
                 
             }
         }
-        .toolbarBackground(Color.white, for: .navigationBar)
-        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         
         // SEARCHBAR
         .searchable(
@@ -137,7 +139,7 @@ struct MyBookshelvesView: View {
             NavigationStack {
                 BookshelfEditorView(shelf: nil)
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.fraction(0.3)])
         }
         
     }

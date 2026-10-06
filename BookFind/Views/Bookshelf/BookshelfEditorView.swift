@@ -12,11 +12,14 @@ struct BookshelfEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    
+    @State var bookshelfName: String = ""
 
     // nil is create, anything else is edit
     var shelf: Bookshelf? = nil
 
-    @State var bookshelfName: String = ""
+    // ERROR HANDLING
+    @State var isShowingError = false
 
     var body: some View {
 
@@ -26,20 +29,34 @@ struct BookshelfEditorView: View {
                     .textInputAutocapitalization(.words)
             }
         }
+        .background(Color.white)
+        
+        // NAME ERROR ALERT
+        .alert("Cannot Create Bookshelf", isPresented: $isShowingError) {
+            Button("OK", role: .cancel) {
+                isShowingError = false
+            }
+        } message: {
+            Text("Bookshelf name is empty.")
+        }
+        
+        // TITLE
         .navigationTitle(shelf == nil ? "Create Bookshelf" : "Edit Bookshelf")
         .navigationBarTitleDisplayMode(.inline)
+        
+        // TOOLBAR
         .toolbar {
 
             // SAVE
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     saveBookshelf()
-                    dismiss()
                 } label: {
                     Image(systemName: "checkmark")
                 }
-                .disabled(trimmedName.isEmpty)
-                .foregroundStyle(Color.accentColor)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.circle)
+
             }
             
             // EXIT OUT
@@ -55,16 +72,22 @@ struct BookshelfEditorView: View {
         }
     }
 
-    private var trimmedName: String {
-        bookshelfName.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
+    /**
+     Saves a new bookshelf into the database.
+     */
     private func saveBookshelf() {
-        if let shelf {
-            shelf.name = trimmedName
-        } else {
-            modelContext.insert(Bookshelf(name: trimmedName))
+        
+        // Check that name isn't empty
+        let trimmedName = bookshelfName.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        guard !trimmedName.isEmpty else {
+            isShowingError = true
+            return
         }
+        
+        // Then save
+        modelContext.insert(Bookshelf(name: trimmedName))
+        dismiss()
     }
 
 }
