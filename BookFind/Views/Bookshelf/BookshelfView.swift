@@ -37,31 +37,41 @@ struct BookshelfView: View {
             // BOOKS
             Section {
                 
-                ForEach(shelf.books) { book in
-                    NavigationLink {
-                        BookView(book: book)
-                    } label: {
-                        BookRowView(book: book)
-                    }
-                    
-                    // ADDING BOOK TO WISHLIST
-                    .swipeActions(edge: .leading) {
-                        Button {
-                            book.wantToBuy.toggle()
+                // If there are books on the shelf
+                if !shelf.books.isEmpty {
+                    ForEach(shelf.books) { book in
+                        NavigationLink {
+                            BookView(book: book)
                         } label: {
-                            Label(
-                                book.wantToBuy ? "Remove" : "Want to Buy",
-                                systemImage: book.wantToBuy ? "star.slash" : "star"
-                            )
+                            BookRowView(book: book)
                         }
-                        .tint(Color.accentColor)
+                        
+                        // ADDING BOOK TO WISHLIST
+                        .swipeActions(edge: .leading) {
+                            Button {
+                                book.wantToBuy.toggle()
+                            } label: {
+                                Label(
+                                    book.wantToBuy ? "Remove" : "Want to Buy",
+                                    systemImage: book.wantToBuy ? "star.slash" : "star"
+                                )
+                            }
+                            .tint(Color.accentColor)
+                        }
+                
                     }
-            
+                    // REMOVE BOOK
+                    .onDelete(perform: removeBooks)
+                    
+                // If there are no books on the shelf
+                } else {
+                    Text("This bookshelf has no books. Add + books to your shelf.")
+                        .foregroundStyle(.secondary)
                 }
-                // REMOVE BOOK
-                .onDelete(perform: removeBooks)
+                
                 
             } header: {
+                
                 HStack {
                     
                     Text("Books")
@@ -86,6 +96,9 @@ struct BookshelfView: View {
             
             //TODO: RECCOMMENDATIONS
             Section {
+                
+                Text("This bookshelf has no reccomendations. Click to generate reccomendations.")
+                    .foregroundStyle(.secondary)
                 
             } header: {
                 HStack {

@@ -20,22 +20,42 @@ struct SearchBooksView: View {
 
     // HANDLES THE API
     @State private var viewModel = SearchBooksViewModel()
+    
+    // ERROR HANDLING
+    @State private var isShowingError: Bool = false
 
     var body: some View {
 
         List {
             
+            // DISPLAYING NO RESULTS
             if viewModel.searchResults.isEmpty && viewModel.isLoading == false {
+                
                 Section {
-                    Text("Search for a book title to load Google Books results.")
-                        .foregroundStyle(.secondary)
+                    
+                    // If search input is empty
+                    if viewModel.searchText.isEmpty {
+                        Text("Search for a book title to load Google Books results.")
+                            .foregroundStyle(.secondary)
+                    }
+                    
+                    // If book cannot be found
+                    else {
+                        Text("\(viewModel.searchText) cannot be found.")
+                            .foregroundStyle(.red)
+                    }
+                    
                 }
-            } else {
-                Section("Results") {
+            }
+            
+            // DISPLAYING RESULTS
+            else {
+                
+                Section("Available Books") {
                     ForEach(viewModel.searchResults) { result in
-
+                        
                         let isAlreadyOnShelf = shelf.books.contains { $0.represents(result) }
-
+                        
                         Button {
                             viewModel.toggleSelection(for: result)
                         } label: {
@@ -50,14 +70,28 @@ struct SearchBooksView: View {
                     }
                 }
             }
-
-            if let errorMessage = viewModel.errorMessage {
-                Section("Error") {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                }
-            }
+            
         }
+        
+        // ERROR ALERT
+        .alert("Search Failed", isPresented: $isShowingError) {
+            Button("OK", role: .cancel) {
+                isShowingError = false
+            }
+        } message: {
+            
+            //TODO: fix this part
+            if let errorMessage = viewModel.errorMessage {
+                Text(errorMessage)
+            }
+
+        }
+        
+        // BACKGROUND
+        .background(Color.brandBackground)
+        .scrollContentBackground(.hidden)
+        
+        // PROGRESS INDICATOR WHILE API LOADING
         .overlay {
             if viewModel.isLoading && viewModel.searchResults.isEmpty {
                 ProgressView("Loading books...")
@@ -65,19 +99,19 @@ struct SearchBooksView: View {
                     .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
         }
+        
+        // TITLES
         .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
+        
 
-        .searchable(
-            text: $viewModel.searchText,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Search books"
-        )
-        .searchPresentationToolbarBehavior(.avoidHidingContent)
 
+        // ON SUBMISSION
         .onSubmit(of: .search) {
             viewModel.search()
         }
+        
+        // TOOLBAR
         .toolbar {
 
             // ADD TO SHELF
@@ -87,10 +121,21 @@ struct SearchBooksView: View {
                 }
                 .disabled(viewModel.selectedIDs.isEmpty)
             }
+
         }
+        
+        // SEARCHBAR
+        .searchable(
+            text: $viewModel.searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Search for a book"
+        )
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
     }
-
-
+    
+    /**
+     Adds books to the shelf.
+     */
     private func addSelectedBooks() {
 
         for result in viewModel.selectedBooks
@@ -107,6 +152,9 @@ struct SearchBooksView: View {
 }
 
 
+/**
+ Display of a single book as a search result.
+ */
 private struct SearchBookRow: View {
 
     let result: GoogleBookData
@@ -124,6 +172,8 @@ private struct SearchBookRow: View {
     var body: some View {
 
         HStack(alignment: .top, spacing: 12) {
+            
+//            BookCoverView()
 
             VStack(alignment: .leading, spacing: 4) {
 
@@ -132,19 +182,13 @@ private struct SearchBookRow: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(authorText)
+                Text("Authors: \(authorText)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
-                Text(publishDateText)
+                Text("Published \(publishDateText)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-
-                if isAlreadyOnShelf {
-                    Text("Already on this shelf")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
             }
 
             Spacer()
