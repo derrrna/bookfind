@@ -18,34 +18,35 @@ struct WishlistView: View {
     
     var body: some View {
         
-        List {
+        VStack(spacing: 0) {
             
-            ForEach(wishlist) { book in
+            // HEADER
+            BrandHeader(title: "Wishlist", subtitle: "\(wishlist.count) Books")
+            
+            List {
+                
+                ForEach(wishlist) { book in
 
-                NavigationLink {
-                    BookView(book: book)
-                } label: {
-                    BookRowView(book: book)
-                }
-                // ADD/REMOVE TO WISHLIST
-                .swipeActions(edge: .leading) {
-                    Button {
-                        book.wantToBuy.toggle()
+                    NavigationLink {
+                        BookView(book: book)
                     } label: {
-                        Label("Remove", systemImage: "star.slash")
+                        BookRowView(book: book)
                     }
-                    .tint(Color.accentColor)
+                    // ADD/REMOVE TO WISHLIST
+                    .swipeActions(edge: .leading) {
+                        Button {
+                            book.wantToBuy.toggle()
+                        } label: {
+                            Label("Remove", systemImage: "star.slash")
+                        }
+                        .tint(Color.accentColor)
+                    }
                 }
+                
             }
-            
+            .scrollContentBackground(.hidden)
+            .background(Color.brandBackground)
         }
-        .scrollContentBackground(.hidden)
-        .background(Color.brandBackground)
-        
-        // TITLES
-        .navigationTitle("Wishlist")
-        .navigationBarTitleDisplayMode(.large)
-        
     }
     
     /**

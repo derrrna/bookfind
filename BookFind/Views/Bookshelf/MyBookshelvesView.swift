@@ -57,9 +57,16 @@ struct MyBookshelvesView: View {
         
         VStack(alignment: .leading, spacing: 0) {
             
-            if searchText.isEmpty {
-                HStack {
-                    Spacer()
+            // HEADER
+            BrandHeader(
+                title: "My Bookshelves",
+                subtitle: "\(shelves.count) Total Bookshelves"
+            )
+            
+            // BOOKSHELVES
+            List {
+                
+                if searchText.isEmpty {
                     
                     // FILTER FOR SORTING
                     Menu {
@@ -75,16 +82,12 @@ struct MyBookshelvesView: View {
                             Image(systemName: "chevron.up.chevron.down")
                         }
                         .foregroundStyle(Color.accentColor)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    
+                    .listRowInsets(.init(top: 16, leading: 24, bottom: 8, trailing: 24))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 16)
-                .backgroundStyle(.clear)
-            }
-            
-            // BOOKSHELVES
-            List {
                 
                 ForEach(filteredShelves) { shelf in
                     
@@ -106,16 +109,11 @@ struct MyBookshelvesView: View {
             .background(Color.brandBackground)
         }
         
-        // TITLES
-        .navigationTitle("My Bookshelves")
-        .navigationSubtitle("\(shelves.count) Total Bookshelves")
-        .navigationBarTitleDisplayMode(.large)
-        
         // TOOLBAR
         .toolbar {
             
             // ADD BOOKSHELF
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarLeading) {
                 Button {
                     isCreatingShelf = true
                 } label: {
@@ -125,14 +123,17 @@ struct MyBookshelvesView: View {
                 .buttonBorderShape(.circle)
                 
             }
+            
+            // SEARCH FIELD, placed at the top leading edge of the nav bar
+            DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
         }
         
         // SEARCHBAR
         .searchable(
             text: $searchText,
-            placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search all bookshelves"
         )
+        .searchToolbarBehavior(.minimize)
         
         // ACTION SHEET FOR ADDING SHELF
         .sheet(isPresented: $isCreatingShelf) {

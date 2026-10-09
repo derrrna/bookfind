@@ -23,27 +23,30 @@ struct BookshopListView: View {
     var body: some View {
         NavigationSplitView {
             
-            // LIST OF BOOKSHOPS
-            List(selection: $selectedLocationID) {
-                ForEach(locations) { location in
-                    BookshopRow(location: location)
-                        .tag(location.id)
+            VStack(spacing: 0) {
+                
+                // HEADER
+                BrandHeader(title: "Bookshops", subtitle: "Near Your Location")
+                
+                // LIST OF BOOKSHOPS
+                List(selection: $selectedLocationID) {
+                    ForEach(locations) { location in
+                        BookshopRow(location: location)
+                            .tag(location.id)
+                    }
                 }
-            }
-            .scrollContentBackground(.hidden)
-            .background(Color.brandBackground)
-            
-            // TITLE
-            .navigationTitle("Nearby Bookshops")
-            
-            // IF NO LOCATIONS
-            .overlay {
-                if locations.isEmpty {
-                    ContentUnavailableView(
-                        "No Locations",
-                        systemImage: "mappin.slash",
-                        description: Text("Test")
-                    )
+                .scrollContentBackground(.hidden)
+                .background(Color.brandBackground)
+                
+                // IF NO LOCATIONS
+                .overlay {
+                    if locations.isEmpty {
+                        ContentUnavailableView(
+                            "No Locations",
+                            systemImage: "mappin.slash",
+                            description: Text("Test")
+                        )
+                    }
                 }
             }
             

@@ -1,0 +1,48 @@
+//
+//  BrandHeader.swift
+//  BookFind
+//
+
+import SwiftUI
+
+/**
+ Red page header used in place of the navigation title on the
+ top level screens. The background runs up behind the status bar.
+ */
+struct BrandHeader: View {
+
+    let title: String
+    var subtitle: String? = nil
+
+    var body: some View {
+
+        VStack(alignment: .leading, spacing: 2) {
+
+            Text(title)
+                .font(.largeTitle.bold())
+                .foregroundStyle(.white)
+
+            if let subtitle {
+                Text(subtitle)
+                    .font(.title3)
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+        .padding(.bottom, 20)
+        .background(
+            Color.brandPrimary
+                .ignoresSafeArea(edges: .top)
+        )
+    }
+}
+
+#Preview {
+    VStack(spacing: 0) {
+        BrandHeader(title: "Wishlist", subtitle: "10 Books")
+        Spacer()
+    }
+    .background(Color.brandBackground)
+}
