@@ -100,6 +100,9 @@ struct MyBookshelvesView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     
+                    // ANIMATION
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
+                    
                 }
                 // DELETE BOOKSHELF
                 .onDelete(perform: deleteShelves)
@@ -107,6 +110,9 @@ struct MyBookshelvesView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Color.brandBackground)
+            
+            // ANIMATION
+            .animation(.default, value: filteredShelves.map(\.id))
         }
         
         // TOOLBAR
