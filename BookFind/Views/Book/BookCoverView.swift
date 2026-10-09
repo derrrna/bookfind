@@ -29,7 +29,7 @@ struct BookCoverView: View {
 
             RoundedRectangle(cornerRadius: cornerRadius)
             //TODO: change to asset
-                .fill(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
+                .fill(.clear)
 
             if let url {
                 AsyncImage(url: url) { phase in
@@ -57,9 +57,15 @@ struct BookCoverView: View {
     }
 
     private var placeholder: some View {
-        Image(systemName: "book.closed")
-            .font(.system(size: height * 0.3))
-            .foregroundStyle(Color.brandBackground)
+        ZStack {
+            // TODO: turn into asset colour
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
+
+            Image(systemName: "book.closed")
+                .font(.system(size: height * 0.3))
+                .foregroundStyle(Color.brandBackground)
+        }
     }
 }
 

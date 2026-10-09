@@ -16,9 +16,9 @@ enum NavigationBarTheme {
     static func apply() {
         let appearance = UINavigationBarAppearance()
 
-//        appearance.configureWithOpaqueBackground()
-//        appearance.backgroundColor = .white
-//        appearance.shadowColor = .clear
+        // Clear bar, so each view's own background shows through.
+        appearance.configureWithTransparentBackground()
+        appearance.shadowColor = .clear
 
         // LARGE TITLE
         appearance.largeTitleTextAttributes = [
