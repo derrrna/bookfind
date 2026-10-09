@@ -30,33 +30,42 @@ struct BookView: View {
 
     var body: some View {
 
-        ScrollView {
+        GeometryReader { proxy in
 
-            VStack(spacing: 0) {
+            ScrollView {
 
-                // COVER, TITLE, AUTHOR
-                header
+                VStack(spacing: 0) {
 
-                VStack(alignment: .leading, spacing: 24) {
+                    // COVER, TITLE, AUTHOR
+                    header
 
-                    // BOOK INFORMATION
-                    information
+                    VStack(alignment: .leading, spacing: 24) {
 
-                    // SYNOPSIS
-                    if let synopsis = book.synopsis, synopsis.isEmpty == false {
-                        synopsisSection(synopsis)
+                        // BOOK INFORMATION
+                        information
+
+                        // SYNOPSIS
+                        if let synopsis = book.synopsis, synopsis.isEmpty == false {
+                            synopsisSection(synopsis)
+                        }
                     }
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 24)
-                .padding(.bottom, 40)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.brandBackground)
-            }
-        }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 24)
+                    .padding(.bottom, 40)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.brandBackground)
 
-        // BACKGROUND
-        .background(Color.brandBackground)
+                    // Fills whatever height is left so the red page
+                    // background never shows under the panel.
+                    Color.brandBackground
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(minHeight: proxy.size.height, alignment: .top)
+            }
+
+            // BACKGROUND
+            .background(Color.brandPrimary)
+        }
 
         // TITLES
         .navigationTitle("View Book")

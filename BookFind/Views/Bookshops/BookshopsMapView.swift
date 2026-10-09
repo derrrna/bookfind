@@ -64,7 +64,9 @@ struct BookshopsMapView: View {
                     location: selectedLocation,
                     onOpenInMaps: { openInMaps(selectedLocation) }
                 )
-                .padding(.horizontal)
+                // TODO: measured off the mockup. The system tab bar's width
+                // is not exposed, so this inset is hardcoded.
+                .padding(.horizontal, 54)
                 .padding(.bottom, 8)
             }
         }
@@ -139,31 +141,63 @@ private struct LocationInfoCard: View {
 
     var body: some View {
 
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(spacing: 12) {
 
-            // LOCATION NAME
-            Text(location.title)
-                .font(.headline)
+            HStack(spacing: 12) {
 
-            if !location.subtitle.isEmpty {
-                Text(location.subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                // LOCATION ICON
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    // TODO: turn into asset colour
+                    .background(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                VStack(alignment: .leading, spacing: 2) {
+
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+
+                        // LOCATION NAME
+                        Text(location.title)
+                            .font(.headline)
+                            .foregroundStyle(.white)
+
+                        Spacer(minLength: 8)
+
+                        // TODO: distance needed
+                        Text("INSERT km")
+                            .font(.subheadline)
+                            .foregroundStyle(.white)
+                            .monospacedDigit()
+                    }
+
+                    // TODO: real address needed, placeholder until then
+                    Text(location.subtitle.isEmpty
+                         ? "Lorem ipsum dolor sit amet, Melbourne"
+                         : location.subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
-            // TODO: distance needed
-            Text("INSERT km away")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            
             // OPEN IN MAPS BUTTON
-            Button("Open in Maps", systemImage: "map.fill", action: onOpenInMaps)
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
+            Button(action: onOpenInMaps) {
+                Text("Open in Maps")
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
         }
-        .background(Color.white, in:  RoundedRectangle(cornerRadius: 16))
+        .padding(16)
         .frame(maxWidth: 420, alignment: .leading)
-        .padding()
-        .shadow(radius: 4, y: 2)
+        // Shadow sits on the background shape only, not on the card's content.
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.brandPrimary)
+                .shadow(radius: 4, y: 2)
+        )
     }
 }
