@@ -31,21 +31,9 @@ struct SearchBooksView: View {
             // DISPLAYING NO RESULTS
             if viewModel.searchResults.isEmpty && viewModel.isLoading == false {
                 
-                Section {
-                    
-                    // If search input is empty
-                    if viewModel.searchText.isEmpty {
-                        Text("Search for a book title to load Google Books results.")
-                            .foregroundStyle(.secondary)
-                    }
-                    
-                    // If book cannot be found
-                    else {
-                        Text("\(viewModel.searchText) cannot be found.")
-                            .foregroundStyle(.red)
-                    }
-                    
-                }
+                    Text("Search for a book title to load Google Books results.")
+                        .foregroundStyle(.secondary)
+                
             }
             
             // DISPLAYING RESULTS
@@ -81,9 +69,7 @@ struct SearchBooksView: View {
         } message: {
             
             //TODO: fix this part
-            if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage)
-            }
+            Text("TODO error")
 
         }
         
@@ -104,7 +90,13 @@ struct SearchBooksView: View {
         .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
         
-
+        // SEARCHBAR
+        .searchable(
+            text: $viewModel.searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Search for a book"
+        )
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
 
         // ON SUBMISSION
         .onSubmit(of: .search) {
@@ -124,13 +116,6 @@ struct SearchBooksView: View {
 
         }
         
-        // SEARCHBAR
-        .searchable(
-            text: $viewModel.searchText,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Search for a book"
-        )
-        .searchPresentationToolbarBehavior(.avoidHidingContent)
     }
     
     /**

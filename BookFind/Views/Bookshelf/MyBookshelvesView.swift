@@ -254,7 +254,7 @@ struct BookshelfCard: View {
                 .blur(radius: 25)
                 .shadow(radius: 4, y: 3)
             } else {
-                Color.gray.opacity(0.05)
+                Color.brandPrimary
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
