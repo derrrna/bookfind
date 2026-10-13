@@ -96,7 +96,7 @@ struct BookshelfView: View {
                 // If there are no books on the shelf
                 } else {
                     Text("This bookshelf has no books. Add + books to your shelf.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.brandSecondaryText)
                 }
                 
                 
@@ -128,7 +128,7 @@ struct BookshelfView: View {
             Section {
                 
                 Text("This bookshelf has no recommendations. Click to generate recommendations.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.brandSecondaryText)
                 
             } header: {
                 HStack {

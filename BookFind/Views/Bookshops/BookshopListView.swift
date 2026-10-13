@@ -133,7 +133,7 @@ private struct BookshopRow: View {
                     // DISTANCE AWAY
                     Text("INSERT km away")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.brandSecondaryText)
                         .monospacedDigit()
                 }
             }
@@ -148,7 +148,7 @@ private struct BookshopRow: View {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.brandSecondaryText)
         }
         .padding(.vertical, 2)
     }

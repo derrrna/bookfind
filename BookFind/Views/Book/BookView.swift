@@ -61,18 +61,15 @@ struct BookView: View {
                     .padding(.top, 24)
                     .padding(.bottom, 40)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.brandBackground)
-
-                    // Fills whatever height is left so the red page
-                    // background never shows under the panel.
-                    Color.brandBackground
-                        .frame(maxWidth: .infinity)
                 }
                 .frame(minHeight: proxy.size.height, alignment: .top)
             }
 
             // BACKGROUND
-            .background(Color.brandPrimary)
+            // The page is the cream background edge to edge. The red only
+            // comes from the header band's own background, so nothing shows
+            // around the text when safe-area insets move in landscape.
+            .background(Color.brandBackground.ignoresSafeArea())
         }
 
         // TITLES
@@ -86,7 +83,7 @@ struct BookView: View {
             ToolbarItem(placement: .principal) {
                 Text("View Book")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.brandOnSurface)
             }
         }
 
@@ -121,12 +118,12 @@ struct BookView: View {
                 Text(book.title)
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.brandOnSurface)
 
                 if let authors = book.authors, authors.isEmpty == false {
                     Text("By \(authors.joined(separator: ", "))")
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Color.brandOnSurface.opacity(0.85))
                 }
 
                 // ADD TO WISHLIST
@@ -155,8 +152,10 @@ struct BookView: View {
         .padding(.top, 8)
         .padding(.bottom, 32)
         .background(
-            Color.brandPrimary
-                .ignoresSafeArea(edges: .top)
+            Color.brandSurface
+                // Landscape puts safe-area insets on the sides, so the band
+                // has to ignore those too or white gaps show at each edge.
+                .ignoresSafeArea(edges: [.top, .horizontal])
         )
     }
 

@@ -244,15 +244,15 @@ struct BookshelfCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(shelf.name.capitalized)
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.brandOnSurface)
                 
                 Text("Created \(shelf.createdAt.formatted(date: .abbreviated, time: .omitted))")
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.brandOnSurface)
                     .font(.caption)
                 
                 Text("\(shelf.books.count) books")
                     .padding(.top, 4)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.brandOnSurface)
                     .font(.caption2)
             }
             //DYNAMIC TYPING
@@ -273,7 +273,7 @@ struct BookshelfCard: View {
                 .blur(radius: 25)
                 .shadow(radius: 4, y: 3)
             } else {
-                Color.brandPrimary
+                Color.brandSurface
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))

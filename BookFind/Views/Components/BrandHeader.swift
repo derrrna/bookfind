@@ -20,12 +20,12 @@ struct BrandHeader: View {
 
             Text(title)
                 .font(.largeTitle.bold())
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.brandOnSurface)
 
             if let subtitle {
                 Text(subtitle)
                     .font(.title3)
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(Color.brandOnSurface.opacity(0.9))
             }
         }
         //DYNAMIC TYPING
@@ -37,8 +37,10 @@ struct BrandHeader: View {
         .padding(.top, 16)
         .padding(.bottom, 20)
         .background(
-            Color.brandPrimary
-                .ignoresSafeArea(edges: .top)
+            Color.brandSurface
+                // Landscape puts safe-area insets on the sides, so the band
+                // has to ignore those too or white gaps show at each edge.
+                .ignoresSafeArea(edges: [.top, .horizontal])
         )
     }
 }

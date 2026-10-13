@@ -67,7 +67,7 @@ struct BookCoverView: View {
                 //DYNAMIC TYPING
                 // Never smaller than the 11pt iOS minimum.
                 .font(.system(size: max(height * 0.3, 11)))
-                .foregroundStyle(Color.brandBackground)
+                .foregroundStyle(Color.brandOnSurface)
         }
     }
 }

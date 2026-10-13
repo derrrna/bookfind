@@ -57,6 +57,9 @@ struct BookshopsMapView: View {
             MapUserLocationButton()
         }
 
+        // Sub-page, so the tab bar is dropped (UI proposal, Navigation & Layout)
+        .toolbar(.hidden, for: .tabBar)
+
         // ANNOTATION CARD
         .safeAreaInset(edge: .bottom) {
             if let selectedLocation {
@@ -162,7 +165,7 @@ private struct LocationInfoCard: View {
                 // LOCATION ICON
                 Image(systemName: "mappin.and.ellipse")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.brandOnSurface)
                     //DYNAMIC TYPING
                     // Grows with the text, but capped so it cannot swallow the card.
                     .frame(width: min(iconTile, 72), height: min(iconTile, 72))
@@ -177,7 +180,7 @@ private struct LocationInfoCard: View {
                         // LOCATION NAME
                         Text(location.title)
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.brandOnSurface)
                             //DYNAMIC TYPING
                             // Wrap onto more lines instead of truncating.
                             .fixedSize(horizontal: false, vertical: true)
@@ -185,7 +188,7 @@ private struct LocationInfoCard: View {
                         // TODO: distance needed
                         Text("INSERT km")
                             .font(.subheadline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.brandOnSurface)
                             .monospacedDigit()
                             //DYNAMIC TYPING
                             .fixedSize(horizontal: false, vertical: true)
@@ -197,14 +200,14 @@ private struct LocationInfoCard: View {
                             // LOCATION NAME
                             Text(location.title)
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Color.brandOnSurface)
 
                             Spacer(minLength: 8)
 
                             // TODO: distance needed
                             Text("INSERT km")
                                 .font(.subheadline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Color.brandOnSurface)
                                 .monospacedDigit()
                         }
                     }
@@ -214,7 +217,7 @@ private struct LocationInfoCard: View {
                          ? "Lorem ipsum dolor sit amet, Melbourne"
                          : location.subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Color.brandOnSurface.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -233,7 +236,7 @@ private struct LocationInfoCard: View {
         // Shadow sits on the background shape only, not on the card's content.
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color.brandPrimary)
+                .fill(Color.brandSurface)
                 .shadow(radius: 4, y: 2)
         )
     }

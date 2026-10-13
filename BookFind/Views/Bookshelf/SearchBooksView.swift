@@ -32,7 +32,7 @@ struct SearchBooksView: View {
             if viewModel.searchResults.isEmpty && viewModel.isLoading == false {
                 
                     Text("Search for a book title to load Google Books results.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.brandSecondaryText)
                 
             }
             
@@ -108,40 +108,30 @@ struct SearchBooksView: View {
                     addSelectedBooks()
                 }
                 .disabled(viewModel.selectedIDs.isEmpty)
-                .foregroundStyle(.accent)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(Color.accentColor)
+                .foregroundStyle(Color.brandOnSurface)
             }
 
-            // SEARCH BAR, kept at the bottom and always on screen because
-            // search is the point of this page (UI proposal, Search fields).
-            ToolbarItem(placement: .bottomBar) {
-
-                HStack(spacing: 8) {
-
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-
-                    TextField("Search for a book", text: $viewModel.searchText)
-                        .textFieldStyle(.plain)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .onSubmit { viewModel.search() }
-
-                    if viewModel.searchText.isEmpty == false {
-                        Button {
-                            viewModel.searchText = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Clear search")
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(.thinMaterial, in: Capsule())
-            }
         }
+
+        // SEARCH BAR, system searchable placed in the bottom toolbar because
+        // search is the point of this page (UI proposal, Search fields).
+        .searchable(
+            text: $viewModel.searchText,
+            placement: .toolbar,
+            prompt: "Search for a book"
+        )
+        // Full field, never collapsed to a magnifier button.
+        .searchToolbarBehavior(.automatic)
+
+        .onSubmit(of: .search) {
+            viewModel.search()
+        }
+
+        // Search is the page's purpose, so the bar stays on screen.
+        .toolbar(.visible, for: .bottomBar)
         .toolbarBackground(.visible, for: .bottomBar)
         
     }
@@ -197,11 +187,11 @@ private struct SearchBookRow: View {
 
                 Text("Authors: \(authorText)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.brandSecondaryText)
 
                 Text("Published \(publishDateText)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.brandSecondaryText)
             }
 
             Spacer()
@@ -211,7 +201,7 @@ private struct SearchBookRow: View {
                     .foregroundStyle(Color.green)
             } else {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.brandSecondaryText)
             }
         }
     }

@@ -53,7 +53,7 @@ struct BookRowView: View {
                 if let authors = book.authors, authors.isEmpty == false {
                     Text(authors.joined(separator: ", ").capitalized)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.brandSecondaryText)
                 }
             }
             //DYNAMIC TYPING
