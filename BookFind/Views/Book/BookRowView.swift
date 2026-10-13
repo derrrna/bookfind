@@ -60,19 +60,6 @@ struct BookRowView: View {
             // Takes the leftover width instead of a Spacer, so the same
             // children work in a row and in a column.
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack(spacing: 8) {
-
-                // WANT TO BUY
-                if book.wantToBuy {
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(Color.accentColor)
-                }
-
-                // HAS DETAIL
-                Image(systemName: "info.circle")
-                    .foregroundStyle(Color.accentColor)
-            }
         }
     }
 }

@@ -16,23 +16,26 @@ enum NavigationBarTheme {
     static func apply() {
         let appearance = UINavigationBarAppearance()
 
-        // Clear bar, so each view's own background shows through.
-        appearance.configureWithTransparentBackground()
+        // Solid brand band behind the navigation bar.
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = UIColor(named: "BrandSurface")
         appearance.shadowColor = .clear
+
+        let onSurface = UIColor(named: "BrandOnSurface") ?? .white
 
         // LARGE TITLE
         appearance.largeTitleTextAttributes = [
-            .foregroundColor: UIColor(Color.brandPrimary)
+            .foregroundColor: onSurface
         ]
-        
+
         // TITLES
         appearance.titleTextAttributes = [
-            .foregroundColor: UIColor(Color.brandPrimary)
+            .foregroundColor: onSurface
         ]
 
         // SUBTITLES
         appearance.subtitleTextAttributes = [
-            .foregroundColor: UIColor(Color.brandPrimary),
+            .foregroundColor: onSurface,
             .font: UIFont.systemFont(ofSize: 18)
         ]
 

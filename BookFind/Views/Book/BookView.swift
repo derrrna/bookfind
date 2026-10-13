@@ -104,7 +104,7 @@ struct BookView: View {
         // The cover grows with the text size but never wider than the screen
         // minus the horizontal padding, so it cannot push the layout sideways.
         //DYNAMIC TYPING
-        let coverW = min(coverWidth, availableWidth - 48)
+        let coverW = max(min(coverWidth, availableWidth - 48), 80)
 
         return VStack(spacing: 16) {
 
@@ -115,7 +115,6 @@ struct BookView: View {
                 cornerRadius: 8,
                 fillsFrame: false
             )
-            .shadow(radius: 4, y: 2)
 
             VStack(spacing: 6) {
 
@@ -130,7 +129,25 @@ struct BookView: View {
                         .foregroundStyle(.white.opacity(0.85))
                 }
 
-                // TODO: ADD FAVORITE BUTTON HERE
+                // ADD TO WISHLIST
+                Button {
+                    book.wantToBuy.toggle()
+                } label: {
+
+                    HStack(spacing: 6) {
+
+                        Image(systemName: book.wantToBuy ? "star.fill" : "star")
+
+                        Text(book.wantToBuy ? "In Wishlist" : "Add to Wishlist")
+                            .fontWeight(.semibold)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .tint(Color.accentColor)
+                .foregroundStyle(Color.brandOnSurface)
+                .padding(.top, 8)
             }
         }
         .frame(maxWidth: .infinity)
@@ -177,17 +194,17 @@ struct BookView: View {
 
                     Image(systemName: field.icon)
                         .font(.subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.brandPrimary)
                         .frame(width: infoIconWidth)
 
                     Text(field.label)
                         .font(.subheadline.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.brandPrimary)
                 }
 
                 Text(field.value)
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.brandPrimary)
 
             } else {
 
@@ -195,28 +212,24 @@ struct BookView: View {
 
                     Image(systemName: field.icon)
                         .font(.subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.brandPrimary)
                         .frame(width: infoIconWidth)
 
                     Text(field.label)
                         .font(.subheadline.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.brandPrimary)
 
                     Spacer(minLength: 12)
 
                     Text(field.value)
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Color.brandPrimary)
                         .multilineTextAlignment(.trailing)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        // TODO: turn into asset colour
-        .background(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .padding(.vertical, 6)
     }
 
     /**
@@ -232,7 +245,7 @@ struct BookView: View {
 
             Text(synopsis)
                 .font(.subheadline)
-                .foregroundStyle(.black)
+                .foregroundStyle(.primary)
         }
     }
 

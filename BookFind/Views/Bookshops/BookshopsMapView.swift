@@ -166,8 +166,7 @@ private struct LocationInfoCard: View {
                     //DYNAMIC TYPING
                     // Grows with the text, but capped so it cannot swallow the card.
                     .frame(width: min(iconTile, 72), height: min(iconTile, 72))
-                    // TODO: turn into asset colour
-                    .background(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
+                    .background(Color.brandSurfaceSecondary)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 VStack(alignment: .leading, spacing: 2) {

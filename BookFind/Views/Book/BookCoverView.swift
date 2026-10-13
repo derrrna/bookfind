@@ -52,15 +52,15 @@ struct BookCoverView: View {
                 placeholder
             }
         }
-        .frame(width: width, height: height)
+        // Guards against a zero or negative size during the first layout pass.
+        .frame(width: max(width, 1), height: max(height, 1))
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
     }
 
     private var placeholder: some View {
         ZStack {
-            // TODO: turn into asset colour
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
+                .fill(Color.brandSurfaceSecondary)
 
             Image(systemName: "book.closed")
                 // DYNAMIC TYPE: resizes the icon with max size specified

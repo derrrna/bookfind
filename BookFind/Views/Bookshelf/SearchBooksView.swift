@@ -39,7 +39,7 @@ struct SearchBooksView: View {
             // DISPLAYING RESULTS
             else {
                 
-                Section("Available Books") {
+                Section {
                     ForEach(viewModel.searchResults) { result in
                         
                         let isAlreadyOnShelf = shelf.books.contains { $0.represents(result) }
@@ -56,7 +56,13 @@ struct SearchBooksView: View {
                         .buttonStyle(.plain)
                         .disabled(isAlreadyOnShelf)
                     }
+
+                } header: {
+
+                    Text("Available Books")
+                        .foregroundStyle(Color.brandPrimary)
                 }
+                .headerProminence(.increased)
             }
             
         }
@@ -89,19 +95,9 @@ struct SearchBooksView: View {
         // TITLES
         .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
-        
-        // SEARCHBAR
-        .searchable(
-            text: $viewModel.searchText,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Search for a book"
-        )
-        .searchPresentationToolbarBehavior(.avoidHidingContent)
 
-        // ON SUBMISSION
-        .onSubmit(of: .search) {
-            viewModel.search()
-        }
+        // Sub-page, so the tab bar is dropped (UI proposal, Navigation & Layout)
+        .toolbar(.hidden, for: .tabBar)
         
         // TOOLBAR
         .toolbar {
@@ -112,9 +108,41 @@ struct SearchBooksView: View {
                     addSelectedBooks()
                 }
                 .disabled(viewModel.selectedIDs.isEmpty)
+                .foregroundStyle(.accent)
             }
 
+            // SEARCH BAR, kept at the bottom and always on screen because
+            // search is the point of this page (UI proposal, Search fields).
+            ToolbarItem(placement: .bottomBar) {
+
+                HStack(spacing: 8) {
+
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+
+                    TextField("Search for a book", text: $viewModel.searchText)
+                        .textFieldStyle(.plain)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .onSubmit { viewModel.search() }
+
+                    if viewModel.searchText.isEmpty == false {
+                        Button {
+                            viewModel.searchText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Clear search")
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.thinMaterial, in: Capsule())
+            }
         }
+        .toolbarBackground(.visible, for: .bottomBar)
         
     }
     

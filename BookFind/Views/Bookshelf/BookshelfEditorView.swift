@@ -29,7 +29,7 @@ struct BookshelfEditorView: View {
                     .textInputAutocapitalization(.words)
             }
         }
-        .background(Color.white)
+        .background(Color(.systemGroupedBackground))
         
         // NAME ERROR ALERT
         .alert("Cannot Create Bookshelf", isPresented: $isShowingError) {
@@ -41,11 +41,22 @@ struct BookshelfEditorView: View {
         }
         
         // TITLE
-        .navigationTitle(shelf == nil ? "Create Bookshelf" : "Edit Bookshelf")
         .navigationBarTitleDisplayMode(.inline)
-        
+
+        // This sheet keeps the standard system bar, not the red brand band,
+        // because a modal is temporary and self-contained (UI proposal).
+        .toolbarBackground(Color(.systemBackground), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+
         // TOOLBAR
         .toolbar {
+
+            // TITLE, drawn here so it is not the brand band's cream text
+            ToolbarItem(placement: .principal) {
+                Text(shelf == nil ? "Create Bookshelf" : "Edit Bookshelf")
+                    .font(.headline)
+                    .foregroundStyle(Color.brandPrimary)
+            }
 
             // SAVE
             ToolbarItem(placement: .confirmationAction) {

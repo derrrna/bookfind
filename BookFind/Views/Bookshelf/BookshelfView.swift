@@ -43,10 +43,37 @@ struct BookshelfView: View {
                 // If there are books on the shelf
                 if !shelf.books.isEmpty {
                     ForEach(shelf.books) { book in
-                        NavigationLink {
-                            BookView(book: book)
-                        } label: {
-                            BookRowView(book: book)
+
+                        HStack(spacing: 12) {
+
+                            // REMOVE BOOK
+                            Button(role: .destructive) {
+                                removeBook(book)
+                            } label: {
+                                Image(systemName: "minus.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(.red)
+                            }
+                            .buttonStyle(.borderless)
+
+                            NavigationLink {
+                                BookView(book: book)
+                            } label: {
+                                BookRowView(book: book)
+                            }
+
+                            // WANT TO BUY, visible equivalent of the swipe action.
+                            // Shape changes as well as colour, so colour is not
+                            // the only indicator.
+                            Button {
+                                book.wantToBuy.toggle()
+                            } label: {
+                                Image(systemName: book.wantToBuy ? "star.fill" : "star")
+                                    .foregroundStyle(Color.accentColor)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
                         }
                         
                         // ADDING BOOK TO WISHLIST
@@ -100,20 +127,20 @@ struct BookshelfView: View {
             //TODO: RECCOMMENDATIONS
             Section {
                 
-                Text("This bookshelf has no reccomendations. Click to generate reccomendations.")
+                Text("This bookshelf has no recommendations. Click to generate recommendations.")
                     .foregroundStyle(.secondary)
                 
             } header: {
                 HStack {
                     
-                    Text("Reccommendations")
+                    Text("Recommendations")
                         .foregroundStyle(Color.brandPrimary)
                     
                     Spacer()
                     
                     // GENERATE RECCOMENDATIONS
                     NavigationLink{
-                        //TODO: Add the reccomendations page
+                        //TODO: Add the recommendations page
                     } label: {
                         Image(systemName: "sparkles")
                             .frame(width: headerButtonSize, height: headerButtonSize)
@@ -164,6 +191,15 @@ struct BookshelfView: View {
     /**
      REMOVE BOOKSHELF
      */
+    /**
+     Removes one book from this shelf, and from the store if nothing else points at it.
+     */
+    func removeBook(_ book: Book) {
+
+        guard let index = shelf.books.firstIndex(where: { $0.id == book.id }) else { return }
+        removeBooks(at: IndexSet(integer: index))
+    }
+
     func removeBooks(at offsets: IndexSet) {
         
         for index in offsets {

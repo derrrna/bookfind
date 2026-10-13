@@ -30,10 +30,20 @@ struct BookshopListView: View {
                 
                 // LIST OF BOOKSHOPS
                 List(selection: $selectedLocationID) {
-                    ForEach(locations) { location in
-                        BookshopRow(location: location)
-                            .tag(location.id)
+
+                    Section {
+
+                        ForEach(locations) { location in
+                            BookshopRow(location: location)
+                                .tag(location.id)
+                        }
+
+                    } header: {
+
+                        Text("Locations")
+                            .foregroundStyle(Color.brandPrimary)
                     }
+                    .headerProminence(.increased)
                 }
                 .scrollContentBackground(.hidden)
                 .background(Color.brandBackground)
@@ -109,22 +119,36 @@ private struct BookshopRow: View {
 
         return layout {
 
-            HStack(spacing: 4) {
+            HStack(spacing: 8) {
 
                 // LOCATION ICON
                 Image(systemName: "mappin.and.ellipse")
 
-                // LOCATION NAME
-                Text(location.title)
-                    .font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+
+                    // LOCATION NAME
+                    Text(location.title)
+                        .font(.headline)
+
+                    // DISTANCE AWAY
+                    Text("INSERT km away")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
             //DYNAMIC TYPING
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            // DISTANCE AWAY
-            Text("INSERT km")
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+            // VIEW IN MAP
+            HStack(spacing: 4) {
+
+                Text("View in Map")
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+            }
+            .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
     }
