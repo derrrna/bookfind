@@ -28,6 +28,10 @@ struct BrandHeader: View {
                     .foregroundStyle(.white.opacity(0.9))
             }
         }
+        //DYNAMIC TYPING
+        // Without this the list below compresses the header and the subtitle
+        // truncates to one line instead of wrapping.
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)
         .padding(.top, 16)

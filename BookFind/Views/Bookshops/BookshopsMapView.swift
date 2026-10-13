@@ -141,21 +141,31 @@ private struct LocationInfoCard: View {
 
     // DYNAMIC TYPE
     // Icon tile grows with the preferred text size, never < 44pt minimum touch target.
+    //DYNAMIC TYPING
     @ScaledMetric(relativeTo: .headline) private var iconTile: CGFloat = 44
     // User's current dynamic text size
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
 
-        VStack(spacing: 12) {
+        //DYNAMIC TYPING
+        // Icon moves above the text at accessibility sizes rather than taking
+        // width the shop name needs.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
 
-            HStack(spacing: 12) {
+        return VStack(spacing: 12) {
+
+            layout {
 
                 // LOCATION ICON
                 Image(systemName: "mappin.and.ellipse")
                     .font(.headline)
                     .foregroundStyle(.white)
-                    .frame(width: iconTile, height: iconTile)
+                    //DYNAMIC TYPING
+                    // Grows with the text, but capped so it cannot swallow the card.
+                    .frame(width: min(iconTile, 72), height: min(iconTile, 72))
                     // TODO: turn into asset colour
                     .background(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -169,12 +179,17 @@ private struct LocationInfoCard: View {
                         Text(location.title)
                             .font(.headline)
                             .foregroundStyle(.white)
+                            //DYNAMIC TYPING
+                            // Wrap onto more lines instead of truncating.
+                            .fixedSize(horizontal: false, vertical: true)
 
                         // TODO: distance needed
                         Text("INSERT km")
                             .font(.subheadline)
                             .foregroundStyle(.white)
                             .monospacedDigit()
+                            //DYNAMIC TYPING
+                            .fixedSize(horizontal: false, vertical: true)
 
                     } else {
 

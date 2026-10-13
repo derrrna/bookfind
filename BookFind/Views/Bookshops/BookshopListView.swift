@@ -95,19 +95,32 @@ private struct BookshopRow: View {
     
     // THE LOCATION
     let location: BookshopLocation
-    
+
+    //DYNAMIC TYPING
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 4) {
-            
-            // LOCATION ICON
-            Image(systemName: "mappin.and.ellipse")
-            
-            // LOCATION NAME
-            Text(location.title)
-                .font(.headline)
-            
-            Spacer()
-            
+
+        //DYNAMIC TYPING
+        // Distance drops below the shop name at accessibility sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 4))
+
+        return layout {
+
+            HStack(spacing: 4) {
+
+                // LOCATION ICON
+                Image(systemName: "mappin.and.ellipse")
+
+                // LOCATION NAME
+                Text(location.title)
+                    .font(.headline)
+            }
+            //DYNAMIC TYPING
+            .frame(maxWidth: .infinity, alignment: .leading)
+
             // DISTANCE AWAY
             Text("INSERT km")
                 .foregroundStyle(.secondary)

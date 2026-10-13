@@ -213,6 +213,9 @@ struct BookshelfCard: View {
 
     // DYNAMIC TYPE: Cover resizes with the user's preferred text size.
     @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 70
+
+    //DYNAMIC TYPING
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     // Cover image for the bookshelf. Will grab the first book.
     private var coverURL: URL? {
@@ -222,13 +225,19 @@ struct BookshelfCard: View {
 
     var body: some View {
 
-        HStack(spacing: 12) {
+        //DYNAMIC TYPING
+        // Cover sits above the shelf details at accessibility sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+
+        return layout {
 
             // BOOK COVER
             BookCoverView(
                 urlString: shelf.books.first?.coverImage,
-                width: coverWidth,
-                height: coverWidth * 100 / 70
+                width: min(coverWidth, 110),
+                height: min(coverWidth, 110) * 100 / 70
             )
 
             // BOOKSHELF INFORMATION
@@ -246,8 +255,8 @@ struct BookshelfCard: View {
                     .foregroundStyle(.white)
                     .font(.caption2)
             }
-
-            Spacer()
+            //DYNAMIC TYPING
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

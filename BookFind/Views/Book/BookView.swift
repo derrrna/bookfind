@@ -32,6 +32,7 @@ struct BookView: View {
     // User's current text size retrieved through environment
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Book cover and info icons resize with the preferred text size.
+    //DYNAMIC TYPING
     @ScaledMetric(relativeTo: .title2) private var coverWidth: CGFloat = 180
     @ScaledMetric(relativeTo: .subheadline) private var infoIconWidth: CGFloat = 24
 
@@ -44,7 +45,7 @@ struct BookView: View {
                 VStack(spacing: 0) {
 
                     // COVER, TITLE, AUTHOR
-                    header
+                    header(availableWidth: proxy.size.width)
 
                     VStack(alignment: .leading, spacing: 24) {
 
@@ -97,14 +98,20 @@ struct BookView: View {
      HEADER
      Red band holding the cover, the title and the author.
      */
-    private var header: some View {
+    private func header(availableWidth: CGFloat) -> some View {
 
-        VStack(spacing: 16) {
+        // DYNAMIC TYPE
+        // The cover grows with the text size but never wider than the screen
+        // minus the horizontal padding, so it cannot push the layout sideways.
+        //DYNAMIC TYPING
+        let coverW = min(coverWidth, availableWidth - 48)
+
+        return VStack(spacing: 16) {
 
             BookCoverView(
                 urlString: book.coverImage,
-                width: coverWidth,
-                height: coverWidth * 260 / 180,
+                width: coverW,
+                height: coverW * 260 / 180,
                 cornerRadius: 8,
                 fillsFrame: false
             )
@@ -158,6 +165,7 @@ struct BookView: View {
      At accessibility text sizes the value moves below the label instead of
      sharing a line with it, so neither gets squeezed or truncated.
      */
+    //DYNAMIC TYPING
     private func infoRow(_ field: InfoField) -> some View {
 
         VStack(alignment: .leading, spacing: 6) {
