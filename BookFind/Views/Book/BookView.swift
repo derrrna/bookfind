@@ -28,6 +28,13 @@ struct BookView: View {
     // BOOK
     var book: Book
 
+    // DYNAMIC TYPE MODIFICATIONS
+    // User's current text size retrieved through environment
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // Book cover and info icons resize with the preferred text size.
+    @ScaledMetric(relativeTo: .title2) private var coverWidth: CGFloat = 180
+    @ScaledMetric(relativeTo: .subheadline) private var infoIconWidth: CGFloat = 24
+
     var body: some View {
 
         GeometryReader { proxy in
@@ -96,8 +103,8 @@ struct BookView: View {
 
             BookCoverView(
                 urlString: book.coverImage,
-                width: 180,
-                height: 260,
+                width: coverWidth,
+                height: coverWidth * 260 / 180,
                 cornerRadius: 8,
                 fillsFrame: false
             )
@@ -141,13 +148,47 @@ struct BookView: View {
                 .foregroundStyle(Color.brandPrimary)
 
             ForEach(infoFields) { field in
+                infoRow(field)
+            }
+        }
+    }
+
+    /**
+     ONE INFORMATION ROW
+     At accessibility text sizes the value moves below the label instead of
+     sharing a line with it, so neither gets squeezed or truncated.
+     */
+    private func infoRow(_ field: InfoField) -> some View {
+
+        VStack(alignment: .leading, spacing: 6) {
+
+            // DYNAMIC TYPE: if current size fits within accessibility range
+            if dynamicTypeSize.isAccessibilitySize {
 
                 HStack(spacing: 12) {
 
                     Image(systemName: field.icon)
                         .font(.subheadline)
                         .foregroundStyle(.white)
-                        .frame(width: 24)
+                        .frame(width: infoIconWidth)
+
+                    Text(field.label)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.white)
+                }
+
+                Text(field.value)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+
+            } else {
+
+                HStack(spacing: 12) {
+
+                    Image(systemName: field.icon)
+                        .font(.subheadline)
+                        .foregroundStyle(.white)
+                        .frame(width: infoIconWidth)
 
                     Text(field.label)
                         .font(.subheadline.bold())
@@ -160,13 +201,14 @@ struct BookView: View {
                         .foregroundStyle(.white.opacity(0.85))
                         .multilineTextAlignment(.trailing)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                // TODO: turn into asset colour
-                .background(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        // TODO: turn into asset colour
+        .background(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     /**

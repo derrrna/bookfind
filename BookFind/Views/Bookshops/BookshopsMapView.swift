@@ -139,6 +139,12 @@ private struct LocationInfoCard: View {
     let location: BookshopLocation
     let onOpenInMaps: () -> Void
 
+    // DYNAMIC TYPE
+    // Icon tile grows with the preferred text size, never < 44pt minimum touch target.
+    @ScaledMetric(relativeTo: .headline) private var iconTile: CGFloat = 44
+    // User's current dynamic text size
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
 
         VStack(spacing: 12) {
@@ -149,27 +155,44 @@ private struct LocationInfoCard: View {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.headline)
                     .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
+                    .frame(width: iconTile, height: iconTile)
                     // TODO: turn into asset colour
                     .background(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 VStack(alignment: .leading, spacing: 2) {
 
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    // DYNAMIC TYPE: At accessibility text sizes the distance moves below the name instead of competing with it for one line.
+                    if dynamicTypeSize.isAccessibilitySize {
 
                         // LOCATION NAME
                         Text(location.title)
                             .font(.headline)
                             .foregroundStyle(.white)
 
-                        Spacer(minLength: 8)
-
                         // TODO: distance needed
                         Text("INSERT km")
                             .font(.subheadline)
                             .foregroundStyle(.white)
                             .monospacedDigit()
+
+                    } else {
+
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+
+                            // LOCATION NAME
+                            Text(location.title)
+                                .font(.headline)
+                                .foregroundStyle(.white)
+
+                            Spacer(minLength: 8)
+
+                            // TODO: distance needed
+                            Text("INSERT km")
+                                .font(.subheadline)
+                                .foregroundStyle(.white)
+                                .monospacedDigit()
+                        }
                     }
 
                     // TODO: real address needed, placeholder until then

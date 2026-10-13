@@ -211,6 +211,9 @@ struct BookshelfCard: View {
 
     let shelf: Bookshelf
 
+    // DYNAMIC TYPE: Cover resizes with the user's preferred text size.
+    @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 70
+    
     // Cover image for the bookshelf. Will grab the first book.
     private var coverURL: URL? {
         guard let cover = shelf.books.first?.coverImage else { return nil }
@@ -224,8 +227,8 @@ struct BookshelfCard: View {
             // BOOK COVER
             BookCoverView(
                 urlString: shelf.books.first?.coverImage,
-                width: 70,
-                height: 100
+                width: coverWidth,
+                height: coverWidth * 100 / 70
             )
 
             // BOOKSHELF INFORMATION

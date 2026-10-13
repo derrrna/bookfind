@@ -8,7 +8,7 @@
 import SwiftUI
 
 /**
- TODO: write here
+ Shows the cover of a book. Resizable through its properties.
  */
 struct BookCoverView: View {
 
@@ -63,7 +63,8 @@ struct BookCoverView: View {
                 .fill(Color(red: 148 / 255, green: 46 / 255, blue: 45 / 255))
 
             Image(systemName: "book.closed")
-                .font(.system(size: height * 0.3))
+                // DYNAMIC TYPE: resizes the icon with max size specified
+                .font(.system(size: max(height * 0.3, 11)))
                 .foregroundStyle(Color.brandBackground)
         }
     }

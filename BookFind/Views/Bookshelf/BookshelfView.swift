@@ -17,6 +17,9 @@ struct BookshelfView: View {
     
     // EDITING SHELF
     @State private var isEditingShelf: Bool = false
+
+    // DYNAMIC TYPE: Header button icons resize with the user's preferred text size.
+    @ScaledMetric(relativeTo: .headline) private var headerButtonSize: CGFloat = 22
     
     // ERROR HANDLING
 
@@ -84,7 +87,7 @@ struct BookshelfView: View {
                         SearchBooksView(shelf: shelf)
                     } label: {
                         Image(systemName: "plus")
-                            .frame(width: 22, height: 22)
+                            .frame(width: headerButtonSize, height: headerButtonSize)
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
@@ -113,7 +116,7 @@ struct BookshelfView: View {
                         //TODO: Add the reccomendations page
                     } label: {
                         Image(systemName: "sparkles")
-                            .frame(width: 22, height: 22)
+                            .frame(width: headerButtonSize, height: headerButtonSize)
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)

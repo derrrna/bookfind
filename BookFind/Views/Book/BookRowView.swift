@@ -20,6 +20,10 @@ struct BookRowView: View {
 
     let book: Book
 
+    // DYNAMIC TYPE: The book cover will resize based on user's preferred text size.
+    // Starts off at 40 then scales relative to headline size
+    @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 40
+
     var body: some View {
 
         HStack(spacing: 12) {
@@ -27,8 +31,8 @@ struct BookRowView: View {
             // BOOK COVER
             BookCoverView(
                 urlString: book.coverImage,
-                width: 40,
-                height: 60
+                width: coverWidth,
+                height: coverWidth * 1.5
             )
 
             // TITLE + AUTHOR
