@@ -20,10 +20,11 @@ struct BookshelfEditorView: View {
     // 2. STATE VARIABLES
     
     // Bookshelf name
-    @State var bookshelfName: String = ""
+    @State private var bookshelfName: String = ""
     
     // Error handling
-    @State var isShowingError = false
+    @State private var isShowingError = false
+    @State private var errorMessage = ""
     
     // 3. ENVIRONMENT
     @Environment(\.dismiss) private var dismiss
@@ -40,16 +41,20 @@ struct BookshelfEditorView: View {
                     .textInputAutocapitalization(.words)
             }
         }
-        .background(Color(.systemGroupedBackground))
+        
+        // fills the field with the shelf's current name when editing (stays empty when creating)
+        .onAppear {
+            bookshelfName = shelf?.name ?? ""
+        }
         
         // NAME ERROR ALERT
-        .alert("Cannot Create Bookshelf", isPresented: $isShowingError) {
-            Button("OK", role: .cancel) {
-                isShowingError = false
-            }
-        } message: {
-            Text("Bookshelf name is empty.")
-        }
+        .alert(
+            shelf == nil ? "Cannot Create Bookshelf" : "Cannot Edit Bookshelf",
+            isPresented: $isShowingError
+        ) {
+            // the alert closes itself, so the button needs no action
+            Button("OK", role: .cancel) {}
+        } message: { Text(errorMessage) }
         
         // TITLE
         .navigationBarTitleDisplayMode(.inline)
@@ -70,21 +75,15 @@ struct BookshelfEditorView: View {
             
             // --- SAVE BUTTON
             ToolbarItem(placement: .confirmationAction) {
-                Button {
+                Button(role: .confirm) {
                     saveBookshelf()
-                } label: {
-                    Image(systemName: "checkmark")
                 }
-                .buttonBorderShape(.circle)
-                .buttonStyle(.borderedProminent)
             }
             
-            // --- EXIT BUTTON
+            // --- CANCEL BUTTON
             ToolbarItem(placement: .cancellationAction) {
-                Button {
+                Button(role: .cancel) {
                     dismiss()
-                } label: {
-                    Image(systemName: "xmark")
                 }
             }
             
@@ -93,20 +92,48 @@ struct BookshelfEditorView: View {
     
     /**
      SAVE BOOKSHELF
-     Saves a new bookshelf into the database.
+     Checks the name, then creates a new bookshelf or renames the one being edited.
      */
     private func saveBookshelf() {
         
-        // check that name isn't empty
         let trimmedName = bookshelfName.trimmingCharacters(in: .whitespacesAndNewlines)
         
+        // Check if empty
         guard !trimmedName.isEmpty else {
+            isShowingError = true
+            errorMessage = "Bookshelf name cannot be empty."
+            return
+        }
+        
+        // Check if name is not past certain characters
+        guard trimmedName.count <= 15 else {
+            isShowingError = true
+            errorMessage = "Bookshelf name too long. Limit to 15 characters."
+            return
+        }
+        
+        // Check that name only has letters (any language), digits, spaces, hyphens or apostrophes
+        // ’ is included because the iOS keyboard turns ' into ’ by default
+        let allowedCharacters = CharacterSet.alphanumerics
+            .union(.whitespaces)
+            .union(CharacterSet(charactersIn: "-'’"))
+        
+        guard trimmedName.unicodeScalars.allSatisfy({ allowedCharacters.contains($0) }) else {
+            errorMessage = "Bookshelf name can only use letters, numbers, spaces, hyphens and apostrophes."
             isShowingError = true
             return
         }
         
-        // then save
-        modelContext.insert(Bookshelf(name: trimmedName))
+        // no shelf means create mode, so add a new one and leave
+        guard let shelf else {
+            modelContext.insert(Bookshelf(name: trimmedName))
+            dismiss()
+            return
+        }
+        
+        // otherwise edit mode, so rename the existing shelf
+        shelf.name = trimmedName
         dismiss()
     }
+    
 }

@@ -189,7 +189,7 @@ struct BookshelfView: View {
         // ACTION SHEET FOR EDITING SHELF
         .sheet(isPresented: $isEditingShelf) {
             NavigationStack {
-                BookshelfEditorView(shelf: shelf, bookshelfName: shelf.name)
+                BookshelfEditorView(shelf: shelf)
             }
             .presentationDetents([.fraction(0.3)])
         }

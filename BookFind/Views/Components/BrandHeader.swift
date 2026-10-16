@@ -6,8 +6,7 @@
 import SwiftUI
 
 /**
- Red page header used in place of the navigation title on the
- top level screens. The background runs up behind the status bar.
+ Page header used in place of the navigation title.
  */
 struct BrandHeader: View {
     
@@ -15,7 +14,10 @@ struct BrandHeader: View {
     let title: String
     var subtitle: String? = nil
     
-    // 2. VIEW
+    // 2. ENVIRONMENT
+    @Environment(\.colorScheme) private var colorScheme
+    
+    // 3. VIEW
     var body: some View {
         
         VStack(alignment: .leading, spacing: 2) {
@@ -32,7 +34,7 @@ struct BrandHeader: View {
                     .foregroundStyle(Color.brandOnSurface.opacity(0.9))
             }
         }
-        //DYNAMIC TYPING
+        // DYNAMIC TYPING adjustment
         // Without this the list below compresses the header and the subtitle
         // truncates to one line instead of wrapping.
         .fixedSize(horizontal: false, vertical: true)
@@ -40,11 +42,24 @@ struct BrandHeader: View {
         .padding(.horizontal, 24)
         .padding(.top, 16)
         .padding(.bottom, 20)
+        
+        // HEADER BACKGROUND
         .background(
-            Color.brandSurface
-                // Landscape puts safe-area insets on the sides, so the band
-                // has to ignore those too or white gaps show at each edge.
+            // No background for dark mode
+            (colorScheme == .dark ? Color.clear : Color.brandSurface)
+                .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
                 .ignoresSafeArea(edges: [.top, .horizontal])
         )
+        
+        // DARK MODE DIVIDER
+        .overlay(alignment: .bottom) {
+            if colorScheme == .dark {
+                Rectangle()
+                    .fill(Color.brandDivider)
+                    .frame(height: 1)
+                    .environment(\.colorScheme, .light)
+                    .ignoresSafeArea(edges: .horizontal)
+            }
+        }
     }
 }

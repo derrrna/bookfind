@@ -11,6 +11,11 @@ import SwiftData
 @main
 struct BookFindApp: App {
     
+    // Sets the navigation and tab bar appearance once, at launch.
+    init() {
+        NavigationBarTheme.apply()
+    }
+    
     var body: some Scene {
         WindowGroup {
             MainTabView()

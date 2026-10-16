@@ -44,18 +44,16 @@ struct MyBookshelvesView: View {
     // Creating shelf
     @State private var isCreatingShelf: Bool = false
     
+    // Deleting shelf
+    @State private var isConfirmingDelete: Bool = false
+    @State private var shelfToDelete: Bookshelf?
+    
     // 2. DATABASE
     // Bookshelves query
-    @Query(sort: \Bookshelf.name) private var shelves: [Bookshelf]
-    
+    @Query private var shelves: [Bookshelf]
     
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) var dismiss
-    
-    init() {
-        NavigationBarTheme.apply()
-    }
     
     // 4. VIEW
     var body: some View {
@@ -65,65 +63,85 @@ struct MyBookshelvesView: View {
             // --- HEADER
             BrandHeader(
                 title: "My Bookshelves",
-                subtitle: "\(shelves.count) Total Bookshelves"
+                // inflect makes the noun match the count (1 Bookshelf, 2 Bookshelves)
+                subtitle: String(
+                    AttributedString(
+                        localized: "^[\(shelves.count) Total Bookshelf](inflect: true)"
+                    ).characters
+                )
             )
+            // drawn above the list so the shadow is not covered
+            .zIndex(1)
         
             List {
                     
                 // --- FILTER FOR SORTING
-                Menu {
-                    Picker("Sort", selection: $sortOption) {
-                        ForEach(SortOptions.allCases) { option in
-                            Text(option.title).tag(option)
-                        }
+                Picker("Sort", selection: $sortOption) {
+                    ForEach(SortOptions.allCases) { option in
+                        Text(option.title)
+                            .tag(option)
+                            .foregroundStyle(Color.accentColor)
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(sortOption.title)
-                            .fontWeight(.semibold)
-                        Image(systemName: "chevron.up.chevron.down")
-                    }
-                    .foregroundStyle(Color.accentColor)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .labelsHidden()
                 .listRowBackground(Color.clear)
                 .listRowInsets(.init(top: 16, leading: 24, bottom: 8, trailing: 24))
                 .listRowSeparator(.hidden)
+                .pickerStyle(.menu)
+                .tint(Color.accentColor)
             
                 // --- ACTUAL BOOKSHELVES
-                if filteredShelves.isEmpty {
-                
-                    Text("No bookshelves named \(searchText)")
+                ForEach(filteredShelves) { shelf in
                     
-                } else {
-                    
-                    ForEach(filteredShelves) { shelf in
-                        
-                        NavigationLink {
-                            BookshelfView(shelf: shelf)
-                        } label: {
-                            BookshelfCard(shelf: shelf)
-                        }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
-                        .listRowSeparator(.hidden)
-                        
-                        // animation for searching
-                        .transition(.opacity.combined(with: .move(edge: .leading)))
-                        
+                    NavigationLink {
+                        BookshelfView(shelf: shelf)
+                    } label: {
+                        BookshelfCard(shelf: shelf)
                     }
-                    // deleting bookshelf
-                    .onDelete(perform: deleteShelves)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
+                    .listRowSeparator(.hidden)
+                    
+                    // deleting bookshelf (opens the alert, nothing is deleted yet)
+                    // A plain swipe button, not onDelete, so the row is not removed before the user confirms.
+                    .swipeActions(edge: .trailing) {
+                        Button {
+                            shelfToDelete = shelf
+                            isConfirmingDelete = true
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        .tint(Color.red)
+                    }
                 }
 
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color.brandBackground)
             
             // animation for searching
             .animation(.default, value: filteredShelves.map(\.id))
+            
+            // -- SEARCH RESULTS OVERLAY: no shelves at all, or no search results
+            .overlay {
+                if filteredShelves.isEmpty {
+                    if searchText.isEmpty {
+                        ContentUnavailableView(
+                            "No Bookshelves",
+                            systemImage: "books.vertical",
+                            description: Text("Tap + to create your first bookshelf.")
+                        )
+                    } else {
+                        ContentUnavailableView.search(text: searchText)
+                    }
+                }
+            }
         }
+
+        // BACKGROUND
+        // Also fills behind the header and status bar, since the header has no background in dark mode.
+        .background(Color.brandBackground.ignoresSafeArea())
         
         // --- TOOLBAR
         .toolbar {
@@ -134,10 +152,10 @@ struct MyBookshelvesView: View {
                     isCreatingShelf = true
                 } label: {
                     Image(systemName: "plus")
+                        .foregroundStyle(.white)
                 }
                 .buttonBorderShape(.circle)
                 .buttonStyle(.borderedProminent)
-                .foregroundStyle(.white)
             }
             
             // --- SEARCH TOOL (placement)
@@ -157,6 +175,20 @@ struct MyBookshelvesView: View {
                 BookshelfEditorView(shelf: nil)
             }
             .presentationDetents([.fraction(0.3)])
+        }
+        
+        // DELETE CONFIRMATION ALERT
+        .alert(
+            "Delete this bookshelf?",
+            isPresented: $isConfirmingDelete,
+            presenting: shelfToDelete
+        ) { shelf in
+            Button("Delete", role: .destructive) {
+                deleteShelf(shelf)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("You cannot reverse this action.")
         }
         
     }
@@ -196,22 +228,20 @@ struct MyBookshelvesView: View {
      DELETE SHELF
      Note: Books that only belong to the shelf that will be deleted will also be removed completely.
      */
-    private func deleteShelves(at offsets: IndexSet) {
-        for index in offsets {
-            
-            let shelf = filteredShelves[index]
-            
-            // Books only on this shelf + user doesn't want to buy get deleted with it
-            let redundantBooks = shelf.books.filter { book in
-                book.wantToBuy == false && book.shelves.allSatisfy { $0 === shelf }
-            }
-            
-            modelContext.delete(shelf)
-            
-            for book in redundantBooks {
-                modelContext.delete(book)
-            }
+    private func deleteShelf(_ shelf: Bookshelf) {
+        
+        // Books only on this shelf + user doesn't want to buy get deleted with it
+        let redundantBooks = shelf.books.filter { book in
+            book.wantToBuy == false && book.shelves.allSatisfy { $0 === shelf }
         }
+        
+        modelContext.delete(shelf)
+        
+        for book in redundantBooks {
+            modelContext.delete(book)
+        }
+        
+        shelfToDelete = nil
     }
 }
 
@@ -235,7 +265,7 @@ struct BookshelfCard: View {
 
     var body: some View {
 
-        //DYNAMIC TYPING
+        // Dynamic typing - change to VStack if accessibility size
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 12))
@@ -250,18 +280,20 @@ struct BookshelfCard: View {
             )
 
             // --- BOOKSHELF INFORMATION
+            //TODO: check text sizing .font(?)
             VStack(alignment: .leading, spacing: 4) {
-                Text(shelf.name.capitalized)
-                    .font(.headline)
+                Text(shelf.name)
+                    .font(.title3)
                     .foregroundStyle(Color.brandOnSurface)
                 
                 Text("Created \(shelf.createdAt.formatted(date: .abbreviated, time: .omitted))")
-                    .font(.caption)
+                    .font(.headline)
                     .foregroundStyle(Color.brandOnSurface)
                 
-                Text("\(shelf.books.count) books")
+                // inflect makes the noun match the count (1 book, 2 books)
+                Text("^[\(shelf.books.count) book](inflect: true)")
                     .padding(.top, 4)
-                    .font(.caption2)
+                    .font(.subheadline)
                     .foregroundStyle(Color.brandOnSurface)
             }
             //DYNAMIC TYPING
@@ -276,7 +308,8 @@ struct BookshelfCard: View {
                 AsyncImage(url: coverURL) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
-                    Color.gray.opacity(0.15)
+                    // same as the no-cover background, so the cream text stays readable while loading
+                    Color.brandSurface
                 }
                 .scaleEffect(1.4)
                 .blur(radius: 25)

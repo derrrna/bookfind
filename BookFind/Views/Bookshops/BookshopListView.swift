@@ -32,6 +32,8 @@ struct BookshopListView: View {
                 
                 // --- HEADER
                 BrandHeader(title: "Bookshops", subtitle: "Near Your Location")
+                    // drawn above the list so the shadow is not covered
+                    .zIndex(1)
                 
                 // --- LIST OF BOOKSHOPS
                 List(selection: $selectedLocationID) {
@@ -64,6 +66,10 @@ struct BookshopListView: View {
                     }
                 }
             }
+
+            // BACKGROUND
+            // Also fills behind the header and status bar, since the header has no background in dark mode.
+            .background(Color.brandBackground.ignoresSafeArea())
             
         // --- MAP VIEW
         } detail: {

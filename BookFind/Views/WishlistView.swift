@@ -27,6 +27,8 @@ struct WishlistView: View {
             
             // --- HEADER
             BrandHeader(title: "Wishlist", subtitle: "\(wishlist.count) Books")
+                // drawn above the list so the shadow is not covered
+                .zIndex(1)
             
             // --- BOOKS
             List {
@@ -79,6 +81,10 @@ struct WishlistView: View {
             .scrollContentBackground(.hidden)
             .background(Color.brandBackground)
         }
+
+        // BACKGROUND
+        // Also fills behind the header and status bar, since the header has no background in dark mode.
+        .background(Color.brandBackground.ignoresSafeArea())
     }
     
     /**
