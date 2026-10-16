@@ -5,48 +5,57 @@
 //  Created by Danna Pabayo on 22/9/2026.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
+/**
+ BookshelfView (a single bookshelf and its books).
+ */
 struct BookshelfView: View {
-
+    
+    // 1. INPUT
     let shelf: Bookshelf
-
-    // DATABASE
+    
+    // 2. STATE VARIABLES
+    
+    // Editing shelf
+    @State private var isEditingShelf: Bool = false
+    
+    // Error handling
+    
+    // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
     
-    // EDITING SHELF
-    @State private var isEditingShelf: Bool = false
-
-    // DYNAMIC TYPE: Header button icons resize with the user's preferred text size.
+    // 4. DYNAMIC TYPE
+    // Header button icons resize relative to headline size.
     @ScaledMetric(relativeTo: .headline) private var headerButtonSize: CGFloat = 22
     
-    // ERROR HANDLING
-
+    // 5. VIEW
     var body: some View {
         
         List {
             
-            // NAME
+            // --- NAME
             Section {
                 Text(shelf.name)
                     .font(.largeTitle.bold())
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
                     .foregroundStyle(Color.brandPrimary)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             
-            // BOOKS
+            // --- BOOKS
             Section {
                 
-                // If there are books on the shelf
+                // if there are books on the shelf
                 if !shelf.books.isEmpty {
+                    
                     ForEach(shelf.books) { book in
-
+                        
                         HStack(spacing: 12) {
-
-                            // REMOVE BOOK
+                            
+                            // --- REMOVE BOOK BUTTON
                             Button(role: .destructive) {
                                 removeBook(book)
                             } label: {
@@ -55,16 +64,17 @@ struct BookshelfView: View {
                                     .foregroundStyle(.red)
                             }
                             .buttonStyle(.borderless)
-
+                            
+                            // --- BOOK ROW
                             NavigationLink {
                                 BookView(book: book)
                             } label: {
                                 BookRowView(book: book)
                             }
-
-                            // WANT TO BUY, visible equivalent of the swipe action.
-                            // Shape changes as well as colour, so colour is not
-                            // the only indicator.
+                            
+                            // --- WANT TO BUY BUTTON
+                            // Visible equivalent of the swipe action. Shape changes as
+                            // well as colour, so colour is not the only indicator.
                             Button {
                                 book.wantToBuy.toggle()
                             } label: {
@@ -72,11 +82,11 @@ struct BookshelfView: View {
                                     .foregroundStyle(Color.accentColor)
                                     .frame(width: 44, height: 44)
                             }
-                            .buttonStyle(.borderless)
                             .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
+                            .buttonStyle(.borderless)
                         }
                         
-                        // ADDING BOOK TO WISHLIST
+                        // adding book to wishlist
                         .swipeActions(edge: .leading) {
                             Button {
                                 book.wantToBuy.toggle()
@@ -88,17 +98,17 @@ struct BookshelfView: View {
                             }
                             .tint(Color.accentColor)
                         }
-                
+                        
                     }
-                    // REMOVE BOOK
+                    // removing book by swiping
                     .onDelete(perform: removeBooks)
                     
-                // If there are no books on the shelf
+                // if there are no books on the shelf
                 } else {
+                    
                     Text("This bookshelf has no books. Add + books to your shelf.")
                         .foregroundStyle(Color.brandSecondaryText)
                 }
-                
                 
             } header: {
                 
@@ -109,28 +119,27 @@ struct BookshelfView: View {
                     
                     Spacer()
                     
-                    // ADD BOOKS
+                    // --- ADD BOOKS BUTTON
                     NavigationLink {
                         SearchBooksView(shelf: shelf)
                     } label: {
                         Image(systemName: "plus")
                             .frame(width: headerButtonSize, height: headerButtonSize)
                     }
-                    .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
-                    
-                    
+                    .buttonStyle(.borderedProminent)
                 }
             }
             .headerProminence(.increased)
             
-            //TODO: RECCOMMENDATIONS
+            // --- RECOMMENDATIONS
             Section {
                 
                 Text("This bookshelf has no recommendations. Click to generate recommendations.")
                     .foregroundStyle(Color.brandSecondaryText)
                 
             } header: {
+                
                 HStack {
                     
                     Text("Recommendations")
@@ -138,16 +147,15 @@ struct BookshelfView: View {
                     
                     Spacer()
                     
-                    // GENERATE RECCOMENDATIONS
-                    NavigationLink{
+                    // --- GENERATE RECOMMENDATIONS BUTTON
+                    NavigationLink {
                         //TODO: Add the recommendations page
                     } label: {
                         Image(systemName: "sparkles")
                             .frame(width: headerButtonSize, height: headerButtonSize)
                     }
-                    .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
-                
+                    .buttonStyle(.borderedProminent)
                 }
             }
             .headerProminence(.increased)
@@ -155,51 +163,54 @@ struct BookshelfView: View {
         }
         .listSectionSeparator(.hidden)
         
+        // BACKGROUND
         .background(Color.brandBackground)
         .scrollContentBackground(.hidden)
         
         // TITLES
-        .navigationTitle("View Bookshelf")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("View Bookshelf")
         
-        // TOOLBAR
+        // --- TOOLBAR
         .toolbar {
             
-            // Edit Button
+            // --- EDIT BOOKSHELF BUTTON
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     isEditingShelf = true
                 } label: {
                     Image(systemName: "square.and.pencil")
                 }
-                .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.circle)
-                
+                .buttonStyle(.borderedProminent)
             }
         }
         
-        // ACTION SHEET - EDIT BOOKSHELF
+        // ACTION SHEET FOR EDITING SHELF
         .sheet(isPresented: $isEditingShelf) {
             NavigationStack {
-                BookshelfEditorView(bookshelfName: shelf.name, shelf: shelf)
+                BookshelfEditorView(shelf: shelf, bookshelfName: shelf.name)
             }
             .presentationDetents([.fraction(0.3)])
         }
         
     }
     
+    //TODO: why is there two
     /**
-     REMOVE BOOKSHELF
-     */
-    /**
+     REMOVE BOOK
      Removes one book from this shelf, and from the store if nothing else points at it.
      */
     func removeBook(_ book: Book) {
-
+        
         guard let index = shelf.books.firstIndex(where: { $0.id == book.id }) else { return }
         removeBooks(at: IndexSet(integer: index))
     }
-
+    
+    /**
+     REMOVE BOOKS
+     Removes books at the given offsets, and from the store if nothing else points at them.
+     */
     func removeBooks(at offsets: IndexSet) {
         
         for index in offsets {

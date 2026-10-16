@@ -1,13 +1,8 @@
 //
-//  BookRow.swift
+//  BookRowView.swift
 //  BookFind
 //
 //  Created by Danna Pabayo on 6/10/2026.
-//
-
-//
-//  BookRow.swift
-//  BookFind
 //
 
 import SwiftUI
@@ -17,39 +12,43 @@ import SwiftUI
  Used by BookshelfView and WishlistView.
  */
 struct BookRowView: View {
-
+    
+    // 1. INPUT
     let book: Book
-
-    // DYNAMIC TYPE: The book cover will resize based on user's preferred text size.
-    // Starts off at 40 then scales relative to headline size
-    @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 40
-
+    
+    // 2. ENVIRONMENT
     //DYNAMIC TYPING
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
+    
+    // 3. DYNAMIC TYPE
+    // The book cover will resize based on user's preferred text size.
+    // Starts off at 40 then scales relative to headline size
+    @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 40
+    
+    // 4. VIEW
     var body: some View {
-
+        
         //DYNAMIC TYPING
         // At accessibility sizes the cover and the icons stop sharing a line
         // with the title, which otherwise gets squeezed to one letter wide.
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 12))
-
+        
         return layout {
-
-            // BOOK COVER
+            
+            // --- BOOK COVER
             BookCoverView(
                 urlString: book.coverImage,
                 width: min(coverWidth, 72),
                 height: min(coverWidth, 72) * 1.5
             )
-
-            // TITLE + AUTHOR
+            
+            // --- TITLE + AUTHOR
             VStack(alignment: .leading, spacing: 4) {
                 Text(book.title.capitalized)
                     .font(.headline)
-
+                
                 if let authors = book.authors, authors.isEmpty == false {
                     Text(authors.joined(separator: ", ").capitalized)
                         .font(.subheadline)

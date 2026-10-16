@@ -5,64 +5,72 @@
 //  Created by Danna Pabayo on 22/9/2026.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
+/**
+ WishlistView (books marked want to buy).
+ */
 struct WishlistView: View {
     
-    // DATABASE
-    @Environment(\.modelContext) private var modelContext
-    
-    // BOOKS QUERY
+    // 1. DATABASE
+    // Books query
     @Query(sort: \Book.title) private var books: [Book]
     
+    // 2. ENVIRONMENT
+    @Environment(\.modelContext) private var modelContext
+    
+    // 3. VIEW
     var body: some View {
         
         VStack(spacing: 0) {
             
-            // HEADER
+            // --- HEADER
             BrandHeader(title: "Wishlist", subtitle: "\(wishlist.count) Books")
             
+            // --- BOOKS
             List {
-
+                
                 Section {
-
-                ForEach(wishlist) { book in
-
-                    HStack(spacing: 12) {
-
-                        NavigationLink {
-                            BookView(book: book)
-                        } label: {
-                            BookRowView(book: book)
+                    
+                    ForEach(wishlist) { book in
+                        
+                        HStack(spacing: 12) {
+                            
+                            // --- BOOK ROW
+                            NavigationLink {
+                                BookView(book: book)
+                            } label: {
+                                BookRowView(book: book)
+                            }
+                            
+                            // --- WANT TO BUY BUTTON
+                            // Visible equivalent of the swipe action. Shape changes as
+                            // well as colour, so colour is not the only indicator.
+                            Button {
+                                book.wantToBuy.toggle()
+                            } label: {
+                                Image(systemName: book.wantToBuy ? "star.fill" : "star")
+                                    .foregroundStyle(Color.accentColor)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
+                            .buttonStyle(.borderless)
                         }
-
-                        // WANT TO BUY, visible equivalent of the swipe action.
-                        // Shape changes as well as colour, so colour is not
-                        // the only indicator.
-                        Button {
-                            book.wantToBuy.toggle()
-                        } label: {
-                            Image(systemName: book.wantToBuy ? "star.fill" : "star")
-                                .foregroundStyle(Color.accentColor)
-                                .frame(width: 44, height: 44)
+                        
+                        // removing book from wishlist
+                        .swipeActions(edge: .leading) {
+                            Button {
+                                book.wantToBuy.toggle()
+                            } label: {
+                                Label("Remove", systemImage: "star.slash")
+                            }
+                            .tint(Color.accentColor)
                         }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
                     }
-                    // ADD/REMOVE TO WISHLIST
-                    .swipeActions(edge: .leading) {
-                        Button {
-                            book.wantToBuy.toggle()
-                        } label: {
-                            Label("Remove", systemImage: "star.slash")
-                        }
-                        .tint(Color.accentColor)
-                    }
-                }
-
+                    
                 } header: {
-
+                    
                     Text("Books")
                         .foregroundStyle(Color.brandPrimary)
                 }
@@ -74,10 +82,10 @@ struct WishlistView: View {
     }
     
     /**
+     WISHLIST
      Filters books by whether they have been marked "want to buy."
      */
     private var wishlist: [Book] {
         books.filter { $0.wantToBuy }
     }
-    
 }

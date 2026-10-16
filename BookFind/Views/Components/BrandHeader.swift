@@ -10,18 +10,22 @@ import SwiftUI
  top level screens. The background runs up behind the status bar.
  */
 struct BrandHeader: View {
-
+    
+    // 1. INPUT
     let title: String
     var subtitle: String? = nil
-
+    
+    // 2. VIEW
     var body: some View {
-
+        
         VStack(alignment: .leading, spacing: 2) {
-
+            
+            // --- TITLE
             Text(title)
                 .font(.largeTitle.bold())
                 .foregroundStyle(Color.brandOnSurface)
-
+            
+            // --- SUBTITLE
             if let subtitle {
                 Text(subtitle)
                     .font(.title3)
@@ -43,12 +47,4 @@ struct BrandHeader: View {
                 .ignoresSafeArea(edges: [.top, .horizontal])
         )
     }
-}
-
-#Preview {
-    VStack(spacing: 0) {
-        BrandHeader(title: "Wishlist", subtitle: "10 Books")
-        Spacer()
-    }
-    .background(Color.brandBackground)
 }

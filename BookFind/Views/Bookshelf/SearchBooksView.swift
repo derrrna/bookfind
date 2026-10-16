@@ -8,35 +8,41 @@
 import SwiftData
 import SwiftUI
 
+/**
+ SearchBooksView (searching Google Books and adding results to a shelf).
+ */
 struct SearchBooksView: View {
-
+    
+    // 1. INPUT
     // The shelf the results get added to
     let shelf: Bookshelf
-
-    @Environment(\.dismiss) private var dismiss
-
-    // DATABASE
-    @Environment(\.modelContext) private var modelContext
-
-    // HANDLES THE API
+    
+    // 2. STATE VARIABLES
+    
+    // Handles the API
     @State private var viewModel = SearchBooksViewModel()
     
-    // ERROR HANDLING
+    // Error handling
     @State private var isShowingError: Bool = false
-
+    
+    // 3. ENVIRONMENT
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    
+    // 4. VIEW
     var body: some View {
-
+        
         List {
             
-            // DISPLAYING NO RESULTS
+            // --- NO RESULTS
             if viewModel.searchResults.isEmpty && viewModel.isLoading == false {
                 
-                    Text("Search for a book title to load Google Books results.")
-                        .foregroundStyle(Color.brandSecondaryText)
+                Text("Search for a book title to load Google Books results.")
+                    .foregroundStyle(Color.brandSecondaryText)
                 
             }
             
-            // DISPLAYING RESULTS
+            // --- RESULTS
             else {
                 
                 Section {
@@ -44,6 +50,7 @@ struct SearchBooksView: View {
                         
                         let isAlreadyOnShelf = shelf.books.contains { $0.represents(result) }
                         
+                        // --- SEARCH RESULT ROW
                         Button {
                             viewModel.toggleSelection(for: result)
                         } label: {
@@ -56,9 +63,9 @@ struct SearchBooksView: View {
                         .buttonStyle(.plain)
                         .disabled(isAlreadyOnShelf)
                     }
-
+                    
                 } header: {
-
+                    
                     Text("Available Books")
                         .foregroundStyle(Color.brandPrimary)
                 }
@@ -76,7 +83,7 @@ struct SearchBooksView: View {
             
             //TODO: fix this part
             Text("TODO error")
-
+            
         }
         
         // BACKGROUND
@@ -93,109 +100,98 @@ struct SearchBooksView: View {
         }
         
         // TITLES
-        .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
-
+        .navigationTitle("Search Books")
+        
+        // HIDE THE TAB BAR ON THIS PAGE
         // Sub-page, so the tab bar is dropped (UI proposal, Navigation & Layout)
         .toolbar(.hidden, for: .tabBar)
         
-        // TOOLBAR
+        // --- TOOLBAR
         .toolbar {
-
-            // ADD TO SHELF
+            
+            // --- ADD TO SHELF BUTTON
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add (\(viewModel.selectedIDs.count))") {
                     addSelectedBooks()
                 }
-                .disabled(viewModel.selectedIDs.isEmpty)
-                .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
-                .tint(Color.accentColor)
-                .foregroundStyle(Color.brandOnSurface)
+                .buttonStyle(.borderedProminent)
+                .disabled(viewModel.selectedIDs.isEmpty)
             }
-
+            
         }
-
-        // SEARCH BAR, system searchable placed in the bottom toolbar because
-        // search is the point of this page (UI proposal, Search fields).
+        
+        // SEARCH BAR
         .searchable(
             text: $viewModel.searchText,
-            placement: .toolbar,
+            placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search for a book"
         )
-        // Full field, never collapsed to a magnifier button.
-        .searchToolbarBehavior(.automatic)
-
+        
+        // SEARCH SUBMIT
         .onSubmit(of: .search) {
             viewModel.search()
         }
-
-        // Search is the page's purpose, so the bar stays on screen.
-        .toolbar(.visible, for: .bottomBar)
-        .toolbarBackground(.visible, for: .bottomBar)
         
     }
     
     /**
-     Adds books to the shelf.
+     ADD SELECTED BOOKS
+     Adds the selected results to the shelf, skipping any already on it.
      */
     private func addSelectedBooks() {
-
+        
         for result in viewModel.selectedBooks
         where shelf.books.contains(where: { $0.represents(result) }) == false {
-
+            
             let book = Book(googleBookData: result)
             modelContext.insert(book)
             shelf.books.append(book)
         }
-
+        
         dismiss()
     }
-
 }
 
+// ADDITIONAL
 
 /**
  Display of a single book as a search result.
  */
 private struct SearchBookRow: View {
-
+    
+    // INPUT
     let result: GoogleBookData
     let isSelected: Bool
     let isAlreadyOnShelf: Bool
-
-    private var authorText: String {
-        result.authors?.joined(separator: ", ") ?? "Unknown author"
-    }
-
-    private var publishDateText: String {
-        result.publishDate ?? "Unknown publication date"
-    }
-
+    
     var body: some View {
-
+        
         HStack(alignment: .top, spacing: 12) {
             
 //            BookCoverView()
-
+            
+            // --- BOOK DETAILS
             VStack(alignment: .leading, spacing: 4) {
-
+                
                 Text(result.title)
                     .font(.headline)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-
+                
                 Text("Authors: \(authorText)")
                     .font(.subheadline)
                     .foregroundStyle(Color.brandSecondaryText)
-
+                
                 Text("Published \(publishDateText)")
                     .font(.subheadline)
                     .foregroundStyle(Color.brandSecondaryText)
             }
-
+            
             Spacer()
-
+            
+            // --- SELECTION ICON
             if isAlreadyOnShelf {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(Color.green)
@@ -204,5 +200,21 @@ private struct SearchBookRow: View {
                     .foregroundStyle(isSelected ? Color.accentColor : Color.brandSecondaryText)
             }
         }
+    }
+    
+    /**
+     AUTHOR TEXT
+     Authors joined into one line, or a fallback if there are none.
+     */
+    private var authorText: String {
+        result.authors?.joined(separator: ", ") ?? "Unknown author"
+    }
+    
+    /**
+     PUBLISH DATE TEXT
+     Publish date, or a fallback if there is none.
+     */
+    private var publishDateText: String {
+        result.publishDate ?? "Unknown publication date"
     }
 }
