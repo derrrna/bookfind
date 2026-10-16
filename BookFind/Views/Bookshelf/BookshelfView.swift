@@ -28,14 +28,7 @@ struct BookshelfView: View {
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
     
-    // 4. DYNAMIC TYPE
-    @ScaledMetric(relativeTo: .headline) private var headerButtonSize: CGFloat = 22
-    
-    // 5. LAYOUT
-    private let sectionSideMargin: CGFloat = 34
-    private let headerToListSpacing: CGFloat = 14
-    
-    // 6. VIEW
+    // 4. VIEW
     var body: some View {
         
         List {
@@ -113,22 +106,23 @@ struct BookshelfView: View {
                     
                     // --- ADD BOOKS BUTTON
                     NavigationLink {
-                        SearchBooksView(shelf: shelf)
+                        SearchBooksViewModel(shelf: shelf)
                     } label: {
-                        Image(systemName: "plus")
-                            .frame(width: headerButtonSize, height: headerButtonSize)
+                        // text first, symbol after, in one line
+                        Text("Add \(Image(systemName: "plus"))")
                     }
-                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("Add books")
+                    .buttonBorderShape(.capsule)
                     .buttonStyle(.borderedProminent)
                 }
                 // header lines up with the card edges instead of the text inside the rows
                 .listRowInsets(.horizontal, 0)
                 // VERTICAL: gap between the header and the card below it
-                .padding(.bottom, headerToListSpacing)
+                .padding(.bottom, ListLayout.headerToListSpacing)
             }
             .headerProminence(.increased)
             // HORIZONTAL: how far the card and header sit from the screen edges
-            .listSectionMargins(.horizontal, sectionSideMargin)
+            .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             
             // --- RECOMMENDATIONS
             Section {
@@ -152,23 +146,27 @@ struct BookshelfView: View {
                     NavigationLink {
                         //TODO: Add the recommendations page
                     } label: {
-                        Image(systemName: "sparkles")
-                            .frame(width: headerButtonSize, height: headerButtonSize)
+                        // text first, symbol after, in one line
+                        Text("Generate \(Image(systemName: "sparkles"))")
                     }
-                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("Generate recommendations")
+                    .buttonBorderShape(.capsule)
                     .buttonStyle(.borderedProminent)
                 }
                 // header lines up with the card edges instead of the text inside the rows
                 .listRowInsets(.horizontal, 0)
                 // VERTICAL: gap between the header and the card below it
-                .padding(.bottom, headerToListSpacing)
+                .padding(.bottom, ListLayout.headerToListSpacing)
             }
             .headerProminence(.increased)
             // HORIZONTAL: how far the card and header sit from the screen edges
-            .listSectionMargins(.horizontal, sectionSideMargin)
+            .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             
         }
         .listSectionSeparator(.hidden)
+        
+        // VERTICAL: gap above the first section
+        .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
         
         // BACKGROUND
         .background(Color.brandBackground)

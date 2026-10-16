@@ -69,3 +69,19 @@ enum NavigationBarTheme {
         tabBar.scrollEdgeAppearance = tabAppearance
     }
 }
+
+/**
+ Spacing shared by every list screen (BookshelfView, SearchBooksViewModel, WishlistView, BookshopListView),
+ so changing a value here changes all of them.
+ */
+enum ListLayout {
+    
+    // HORIZONTAL: card and header distance from the screen edges
+    static let sectionSideMargin: CGFloat = 30
+    
+    // VERTICAL: gap between a section header and its card
+    static let headerToListSpacing: CGFloat = 12
+    
+    // VERTICAL: gap above the first section
+    static let topSpacing: CGFloat = 16
+}

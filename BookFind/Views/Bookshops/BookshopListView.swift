@@ -49,9 +49,18 @@ struct BookshopListView: View {
                         
                         Text("Locations")
                             .foregroundStyle(Color.brandPrimary)
+                            // header lines up with the card edges instead of the text inside the rows
+                            .listRowInsets(.horizontal, 0)
+                            .padding(.bottom, ListLayout.headerToListSpacing)
                     }
                     .headerProminence(.increased)
+                    .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
                 }
+                // VERTICAL: gap above the first section
+                .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
+                // same list style as Wishlist, so the header is the same size
+                // (a list inside NavigationSplitView otherwise gets the smaller sidebar style)
+                .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .background(Color.brandBackground)
                 

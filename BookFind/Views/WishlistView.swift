@@ -60,24 +60,21 @@ struct WishlistView: View {
                             .buttonStyle(.borderless)
                         }
                         
-                        // removing book from wishlist
-                        .swipeActions(edge: .leading) {
-                            Button {
-                                book.wantToBuy.toggle()
-                            } label: {
-                                Label("Remove", systemImage: "star.slash")
-                            }
-                            .tint(Color.accentColor)
-                        }
                     }
                     
                 } header: {
                     
                     Text("Books")
                         .foregroundStyle(Color.brandPrimary)
+                        // header lines up with the card edges instead of the text inside the rows
+                        .listRowInsets(.horizontal, 0)
+                        .padding(.bottom, ListLayout.headerToListSpacing)
                 }
                 .headerProminence(.increased)
+                .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             }
+            // VERTICAL: gap above the first section
+            .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(Color.brandBackground)
         }
