@@ -21,16 +21,21 @@ struct BookshelfView: View {
     // Editing shelf
     @State private var isEditingShelf: Bool = false
     
-    // Error handling
+    // Removing book
+    @State private var isConfirmingRemove: Bool = false
+    @State private var bookToRemove: Book?
     
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
     
     // 4. DYNAMIC TYPE
-    // Header button icons resize relative to headline size.
     @ScaledMetric(relativeTo: .headline) private var headerButtonSize: CGFloat = 22
     
-    // 5. VIEW
+    // 5. LAYOUT
+    private let sectionSideMargin: CGFloat = 34
+    private let headerToListSpacing: CGFloat = 14
+    
+    // 6. VIEW
     var body: some View {
         
         List {
@@ -52,29 +57,17 @@ struct BookshelfView: View {
                 if !shelf.books.isEmpty {
                     
                     ForEach(shelf.books) { book in
-                        
+                    
                         HStack(spacing: 12) {
-                            
-                            // --- REMOVE BOOK BUTTON
-                            Button(role: .destructive) {
-                                removeBook(book)
-                            } label: {
-                                Image(systemName: "minus.circle.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(.red)
-                            }
-                            .buttonStyle(.borderless)
-                            
+                        
                             // --- BOOK ROW
                             NavigationLink {
                                 BookView(book: book)
                             } label: {
                                 BookRowView(book: book)
                             }
-                            
+                        
                             // --- WANT TO BUY BUTTON
-                            // Visible equivalent of the swipe action. Shape changes as
-                            // well as colour, so colour is not the only indicator.
                             Button {
                                 book.wantToBuy.toggle()
                             } label: {
@@ -85,29 +78,28 @@ struct BookshelfView: View {
                             .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
                             .buttonStyle(.borderless)
                         }
-                        
-                        // adding book to wishlist
-                        .swipeActions(edge: .leading) {
+                    
+                        // removing book (opens the alert, nothing is removed yet)
+                        // A plain swipe button, not onDelete, so the row is not removed before the user confirms.
+                        .swipeActions(edge: .trailing) {
                             Button {
-                                book.wantToBuy.toggle()
+                                bookToRemove = book
+                                isConfirmingRemove = true
                             } label: {
-                                Label(
-                                    book.wantToBuy ? "Remove" : "Want to Buy",
-                                    systemImage: book.wantToBuy ? "star.slash" : "star"
-                                )
+                                Label("Remove", systemImage: "trash")
                             }
-                            .tint(Color.accentColor)
+                            .tint(Color.red)
                         }
-                        
+                    
                     }
-                    // removing book by swiping
-                    .onDelete(perform: removeBooks)
                     
                 // if there are no books on the shelf
                 } else {
-                    
-                    Text("This bookshelf has no books. Add + books to your shelf.")
-                        .foregroundStyle(Color.brandSecondaryText)
+                    ContentUnavailableView {
+                        Label("No Books", systemImage: "tray.fill")
+                    } description: {
+                        Text("Books you have added will appear here.")
+                    }
                 }
                 
             } header: {
@@ -129,14 +121,23 @@ struct BookshelfView: View {
                     .buttonBorderShape(.circle)
                     .buttonStyle(.borderedProminent)
                 }
+                // header lines up with the card edges instead of the text inside the rows
+                .listRowInsets(.horizontal, 0)
+                // VERTICAL: gap between the header and the card below it
+                .padding(.bottom, headerToListSpacing)
             }
             .headerProminence(.increased)
+            // HORIZONTAL: how far the card and header sit from the screen edges
+            .listSectionMargins(.horizontal, sectionSideMargin)
             
             // --- RECOMMENDATIONS
             Section {
                 
-                Text("This bookshelf has no recommendations. Click to generate recommendations.")
-                    .foregroundStyle(Color.brandSecondaryText)
+                ContentUnavailableView {
+                    Label("No Recommendations", systemImage: "sparkles")
+                } description: {
+                    Text("Generated recommendations will appear here.")
+                }
                 
             } header: {
                 
@@ -157,8 +158,14 @@ struct BookshelfView: View {
                     .buttonBorderShape(.circle)
                     .buttonStyle(.borderedProminent)
                 }
+                // header lines up with the card edges instead of the text inside the rows
+                .listRowInsets(.horizontal, 0)
+                // VERTICAL: gap between the header and the card below it
+                .padding(.bottom, headerToListSpacing)
             }
             .headerProminence(.increased)
+            // HORIZONTAL: how far the card and header sit from the screen edges
+            .listSectionMargins(.horizontal, sectionSideMargin)
             
         }
         .listSectionSeparator(.hidden)
@@ -194,34 +201,38 @@ struct BookshelfView: View {
             .presentationDetents([.fraction(0.3)])
         }
         
+        // REMOVE BOOK CONFIRMATION ALERT
+        .alert(
+            "Remove this book?",
+            isPresented: $isConfirmingRemove,
+            presenting: bookToRemove
+        ) { book in
+            Button("Remove", role: .destructive) {
+                removeBook(book)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("If the book is not on another shelf or your wishlist, it will also be deleted.")
+        }
+        
     }
     
-    //TODO: why is there two
     /**
      REMOVE BOOK
-     Removes one book from this shelf, and from the store if nothing else points at it.
+     Removes one book from this shelf, and deletes it if no other shelf or the wishlist still has it.
      */
-    func removeBook(_ book: Book) {
+    private func removeBook(_ book: Book) {
         
-        guard let index = shelf.books.firstIndex(where: { $0.id == book.id }) else { return }
-        removeBooks(at: IndexSet(integer: index))
-    }
-    
-    /**
-     REMOVE BOOKS
-     Removes books at the given offsets, and from the store if nothing else points at them.
-     */
-    func removeBooks(at offsets: IndexSet) {
+        // checked before removing, same as deleting a shelf in MyBookshelvesView
+        let isOnlyOnThisShelf = book.shelves.allSatisfy { $0 === shelf }
         
-        for index in offsets {
-            
-            let book = shelf.books[index]
-            shelf.books.remove(at: index)
-            
-            // Not on any other shelf and not wanted, so nothing points at it
-            if book.shelves.isEmpty && book.wantToBuy == false {
-                modelContext.delete(book)
-            }
+        shelf.books.removeAll { $0.id == book.id }
+        
+        // Not on any other shelf and not wanted, so nothing points at it
+        if isOnlyOnThisShelf && book.wantToBuy == false {
+            modelContext.delete(book)
         }
+        
+        bookToRemove = nil
     }
 }
