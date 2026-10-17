@@ -31,55 +31,62 @@ struct WishlistView: View {
                 .zIndex(1)
             
             // --- BOOKS
-            List {
+            Group {
                 
-                Section {
+                if wishlist.isEmpty {
                     
-                    ForEach(wishlist) { book in
-                        
-                        HStack(spacing: 12) {
-                            
-                            // --- BOOK ROW
-                            NavigationLink {
-                                BookView(book: book)
-                            } label: {
-                                BookRowView(book: book)
-                            }
-                            
-                            // --- WANT TO BUY BUTTON
-                            // Visible equivalent of the swipe action. Shape changes as
-                            // well as colour, so colour is not the only indicator.
-                            Button {
-                                // animated, so an unstarred book slides out of the wishlist
-                                withAnimation {
-                                    book.wantToBuy.toggle()
+                    // --- EMPTY WISHLIST
+                    ContentUnavailableView(
+                        "No Books in Wishlist",
+                        systemImage: "star",
+                        description: Text("Tap the star on a book in your bookshelves to add it here.")
+                    )
+                    
+                } else {
+                    
+                    List {
+
+                        Section {
+
+                            ForEach(wishlist) { book in
+
+                                HStack(spacing: 12) {
+
+                                    // --- BOOK ROW
+                                    NavigationLink {
+                                        BookView(book: book)
+                                    } label: {
+                                        BookRowView(book: book)
+                                    }
+
+                                    // --- WANT TO BUY BUTTON
+                                    // Visible equivalent of the swipe action. Shape changes as
+                                    // well as colour, so colour is not the only indicator.
+                                    Button {
+                                        // animated, so an unstarred book slides out of the wishlist
+                                        withAnimation {
+                                            book.wantToBuy.toggle()
+                                        }
+                                    } label: {
+                                        Image(systemName: book.wantToBuy ? "star.fill" : "star")
+                                            .foregroundStyle(Color.accentColor)
+                                            .frame(width: 44, height: 44)
+                                    }
+                                    .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
+                                    .buttonStyle(.borderless)
                                 }
-                            } label: {
-                                Image(systemName: book.wantToBuy ? "star.fill" : "star")
-                                    .foregroundStyle(Color.accentColor)
-                                    .frame(width: 44, height: 44)
+
                             }
-                            .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
-                            .buttonStyle(.borderless)
+
                         }
-                        
+                        .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
                     }
-                    
-                } header: {
-                    
-                    Text("Books")
-                        .foregroundStyle(Color.brandPrimary)
-                        // header lines up with the card edges instead of the text inside the rows
-                        .listRowInsets(.horizontal, 0)
-                        .padding(.bottom, ListLayout.headerToListSpacing)
+                    // VERTICAL: gap above the first section
+                    .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
+                    .scrollContentBackground(.hidden)
+                    .background(Color.brandBackground)
                 }
-                .headerProminence(.increased)
-                .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             }
-            // VERTICAL: gap above the first section
-            .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
-            .scrollContentBackground(.hidden)
-            .background(Color.brandBackground)
         }
 
         // BACKGROUND

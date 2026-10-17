@@ -140,8 +140,6 @@ struct BookView: View {
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 32)
-        // Landscape puts safe-area insets on the sides, so the band
-        // has to ignore those too or gaps show at each edge.
         .background(Color.brandSurface, ignoresSafeAreaEdges: .horizontal)
     }
     

@@ -67,6 +67,9 @@ enum NavigationBarTheme {
         let tabBar = UITabBar.appearance()
         tabBar.standardAppearance = tabAppearance
         tabBar.scrollEdgeAppearance = tabAppearance
+        
+        // PULL TO REFRESH SPINNER (brand primary so it shows on the cream background)
+        UIRefreshControl.appearance().tintColor = UIColor(Color.brandPrimary)
     }
 }
 

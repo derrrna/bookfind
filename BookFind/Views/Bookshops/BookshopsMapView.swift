@@ -27,10 +27,13 @@ struct BookshopsMapView: View {
     @State private var mapSelectedLocationID: BookshopLocation.ID?
     
     // Error handling
-    @State private var errorMessage = ""
     @State private var isShowingError = false
     
-    // 3. VIEW
+    // 3. ENVIRONMENT
+    // Reduce Motion setting: the card fades instead of sliding when it's on
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
+    // 4. VIEW
     var body: some View {
         
         Map(position: $cameraPosition, selection: $mapSelectedLocationID) {
@@ -64,16 +67,29 @@ struct BookshopsMapView: View {
         
         // ANNOTATION CARD
         .safeAreaInset(edge: .bottom) {
-            if let selectedLocation {
-                LocationInfoCard(
-                    location: selectedLocation,
-                    onOpenInMaps: { openInMaps(selectedLocation) }
-                )
-                // TODO: measured off the mockup. The system tab bar's width
-                // is not exposed, so this inset is hardcoded.
-                .padding(.horizontal, 54)
-                .padding(.bottom, 8)
+            
+            // The ZStack stays in place so the card has somewhere to animate in and out of
+            ZStack {
+                if let selectedLocation {
+                    LocationInfoCard(
+                        location: selectedLocation,
+                        onOpenInMaps: { openInMaps(selectedLocation) }
+                    )
+                    // TODO: measured off the mockup. The system tab bar's width
+                    // is not exposed, so this inset is hardcoded.
+                    .padding(.horizontal, 54)
+                    .padding(.bottom, 8)
+                    // A new shop counts as a new card, so switching shops animates too
+                    .id(selectedLocation.id)
+                    // Slides up from the bottom edge and fades in (fade only with Reduce Motion)
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .move(edge: .bottom).combined(with: .opacity)
+                    )
+                }
             }
+            .animation(.snappy, value: selectedLocation?.id)
         }
         
         // ON-CHANGE OF: selected location
@@ -93,13 +109,20 @@ struct BookshopsMapView: View {
             if newLocations.isEmpty {
                 cameraPosition = .automatic
             }
+            
+            // After a re-search, drop the selection if that shop isn't in the new results
+            if let current = selectedLocationID,
+               newLocations.contains(where: { $0.id == current }) == false {
+                selectedLocationID = nil
+                mapSelectedLocationID = nil
+            }
         }
         
         // ERROR ALERT
         .alert("Unable to Open Maps", isPresented: $isShowingError) {
             Button("Dismiss", role: .cancel) {}
         } message: {
-            Text(errorMessage)
+            Text("Maps could not be opened for this bookshop.")
         }
     }
     
@@ -119,8 +142,9 @@ struct BookshopsMapView: View {
         cameraPosition = .region(
             MKCoordinateRegion(
                 center: location.coordinate,
-                latitudinalMeters: 1_000,
-                longitudinalMeters: 1_000
+                // 300m across: close enough to see the surrounding streets
+                latitudinalMeters: 300,
+                longitudinalMeters: 300
             )
         )
     }
@@ -142,7 +166,6 @@ struct BookshopsMapView: View {
         )
         
         if !opened {
-            errorMessage = "Maps could not be opened for this bookshop."
             isShowingError = true
         }
     }
@@ -151,6 +174,7 @@ struct BookshopsMapView: View {
 // ADDITIONAL
 
 /**
+ LOCATION INFO CARD
  Card shown for the selected bookshop.
  */
 private struct LocationInfoCard: View {
@@ -165,16 +189,21 @@ private struct LocationInfoCard: View {
     
     // DYNAMIC TYPE
     // Icon tile grows with the preferred text size, never < 44pt minimum touch target.
-    //DYNAMIC TYPING
     @ScaledMetric(relativeTo: .headline) private var iconTile: CGFloat = 44
     
     var body: some View {
+    
+        let isLarge = dynamicTypeSize.isAccessibilitySize
         
-        //DYNAMIC TYPING
-        // Icon moves above the text at accessibility sizes rather than taking width the shop name needs.
-        let layout = dynamicTypeSize.isAccessibilitySize
+        // Icon beside the text, or above it at accessibility sizes
+        let layout = isLarge
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 12))
+        
+        // Name beside the distance, or above it at accessibility sizes
+        let textLayout = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         
         return VStack(spacing: 12) {
             
@@ -183,56 +212,34 @@ private struct LocationInfoCard: View {
                 // --- LOCATION ICON
                 Image(systemName: "mappin.and.ellipse")
                     .font(.headline)
-                    .foregroundStyle(Color.brandOnSurface)
-                    //DYNAMIC TYPING
-                    // Grows with the text, but capped so it cannot swallow the card.
                     .frame(width: min(iconTile, 72), height: min(iconTile, 72))
                     .background(Color.brandSurfaceSecondary)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 
-                VStack(alignment: .leading, spacing: 2) {
+                // At accessibility text sizes the distance moves below the name;
+                // otherwise they share a line. One copy of the content either way.
+                textLayout {
                     
-                    // DYNAMIC TYPE: At accessibility text sizes the distance moves below the name instead of competing with it for one line.
-                    if dynamicTypeSize.isAccessibilitySize {
-                        
-                        // --- LOCATION NAME
-                        Text(location.title)
-                            .font(.headline)
-                            .foregroundStyle(Color.brandOnSurface)
-                            //DYNAMIC TYPING
-                            // Wrap onto more lines instead of truncating.
-                            .fixedSize(horizontal: false, vertical: true)
-                        
-                        // --- DISTANCE
-                        // TODO: distance needed
-                        Text("INSERT km")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.brandOnSurface)
-                            .monospacedDigit()
-                            //DYNAMIC TYPING
-                            .fixedSize(horizontal: false, vertical: true)
-                        
-                    } else {
-                        
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            
-                            // --- LOCATION NAME
-                            Text(location.title)
-                                .font(.headline)
-                                .foregroundStyle(Color.brandOnSurface)
-                            
-                            Spacer(minLength: 8)
-                            
-                            // --- DISTANCE
-                            // TODO: distance needed
-                            Text("INSERT km")
-                                .font(.subheadline)
-                                .foregroundStyle(Color.brandOnSurface)
-                                .monospacedDigit()
-                        }
+                    // --- LOCATION NAME
+                    Text(location.title)
+                        .font(.headline)
+                        //DYNAMIC TYPING
+                        // Wrap onto more lines instead of truncating.
+                        .fixedSize(horizontal: false, vertical: true)
+                    
+                    if isLarge == false {
+                        Spacer(minLength: 8)
                     }
+                    
+                    // --- DISTANCE
+                    Text(location.distanceText)
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            // Inherited by the icon, name and distance (not the button)
+            .foregroundStyle(Color.brandOnSurface)
             
             // --- OPEN IN MAPS BUTTON
             Button(action: onOpenInMaps) {

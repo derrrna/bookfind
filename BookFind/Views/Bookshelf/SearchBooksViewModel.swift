@@ -112,7 +112,7 @@ struct SearchBooksViewModel: View {
                         resultRow(for: result, isSelected: false)
                     }
                 } header: {
-                    Text("Available Books")
+                    Text("Search Results")
                         .foregroundStyle(Color.brandPrimary)
                         // header lines up with the card edges instead of the text inside the rows
                         .listRowInsets(.horizontal, 0)

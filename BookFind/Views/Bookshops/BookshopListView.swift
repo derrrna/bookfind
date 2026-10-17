@@ -5,7 +5,6 @@
 //  Created by Danna Pabayo on 3/10/2026.
 //
 
-import MapKit
 import SwiftUI
 
 /**
@@ -16,10 +15,20 @@ struct BookshopListView: View {
     // 1. STATE VARIABLES
     
     // Locations
-    @State private var locations = BookshopLocation.defaults
+    @State private var locations: [BookshopLocation] = []
+    // True while a location request or search is running (shows the spinner)
+    @State private var isSearching: Bool = false
+    // When the list was last successfully refreshed (shown under the list)
+    @State private var lastRefreshed: Date?
+    
+    // Error handling
+    @State private var errorMessage: String = ""
+    @State private var isShowingError: Bool = false
+    
+    // Selection shared by the list and the map
     @State private var selectedLocationID: BookshopLocation.ID?
     
-    // Search
+    // Location and bookshop search
     @State private var locationProvider = LocationProvider()
     private let searchService = BookshopSearch()
     
@@ -42,43 +51,48 @@ struct BookshopListView: View {
                         
                         ForEach(locations) { location in
                             BookshopRow(location: location)
-                                .tag(location.id)
                         }
                         
-                    } header: {
+                    } footer: {
                         
-                        Text("Locations")
-                            .foregroundStyle(Color.brandPrimary)
-                            // header lines up with the card edges instead of the text inside the rows
-                            .listRowInsets(.horizontal, 0)
-                            .padding(.bottom, ListLayout.headerToListSpacing)
+                        // --- LAST REFRESHED
+                        // Tells the user the distances are from this time, hinting they can refresh
+                        if let lastRefreshed, locations.isEmpty == false {
+                            Text("Updated \(Self.refreshTimeFormatter.string(from: lastRefreshed)) (Pull down to refresh)")
+                                .foregroundStyle(Color.brandSecondaryText)
+                        }
                     }
-                    .headerProminence(.increased)
                     .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
                 }
-                // VERTICAL: gap above the first section
                 .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
-                // same list style as Wishlist, so the header is the same size
-                // (a list inside NavigationSplitView otherwise gets the smaller sidebar style)
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .background(Color.brandBackground)
                 
-                // IF NO LOCATIONS
+                // animation when the shops change after a refresh
+                .animation(.default, value: locations.map(\.id))
+                
+                // PULL TO REFRESH: drag the list down to search again
+                .refreshable {
+                    await findBookshops()
+                }
+                
+                // IF NO LOCATIONS: spinner while searching, otherwise the empty message
                 .overlay {
                     if locations.isEmpty {
-                        ContentUnavailableView(
-                            "No Locations",
-                            systemImage: "mappin.slash",
-                            description: Text("Test")
-                        )
+                        if isSearching {
+                            ProgressView("Finding nearby bookshops…")
+                        } else {
+                            ContentUnavailableView(
+                                "No Locations",
+                                systemImage: "mappin.slash",
+                                description: Text("Please enable location-use in Settings.")
+                            )
+                        }
                     }
                 }
-            }
 
-            // BACKGROUND
-            // Also fills behind the header and status bar, since the header has no background in dark mode.
-            .background(Color.brandBackground.ignoresSafeArea())
+            }
             
         // --- MAP VIEW
         } detail: {
@@ -89,32 +103,68 @@ struct BookshopListView: View {
             )
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle("View Map")
-            // Don't display the main tab view
             
         }
         .navigationSplitViewStyle(.balanced)
         
-        // FINDING NEARBY BOOKSHOPS WITH MK
+        // FIND NEARBY BOOKSHOPS - each time the tab opens
         .task {
-            locationProvider.requestLocation { result in
-                switch result {
-                    
-                // When user location is successfully provided
-                case .success(let coordinate):
-                    Task {
-                        do {
-                            let items = try await searchService.search(near: coordinate)
-                            locations = items
-                        } catch {
-                            print("search failed:", error.localizedDescription)
-                        }
-                    }
-                    
-                //TODO: handle error later
-                case .failure(let error):
-                    print("location failed:", error.localizedDescription)
-                }
-            }
+            await findBookshops()
+        }
+        
+        // ERROR ALERT
+        .alert("Unable to Find Bookshops", isPresented: $isShowingError) {
+            Button("Dismiss", role: .cancel) {}
+        } message: {
+            Text(errorMessage)
+        }
+    }
+    
+    /**
+     REFRESH TIME FORMATTER
+     Formats the last-updated time as e.g. "4:39PM", the same on every phone.
+     */
+    private static let refreshTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        // Fixed locale so the format is exactly "h:mmAM/PM" regardless of region
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "h:mma"
+        return formatter
+    }()
+    
+    /**
+     FIND BOOKSHOPS
+     Gets the user's location, then searches for the nearest bookshops.
+     Runs when the tab opens and when the user pulls the list down.
+     */
+    private func findBookshops() async {
+        
+        // Spinner on while finding the location and searching
+        isSearching = true
+        defer { isSearching = false }
+        
+        do {
+            // Ask for location (permission popup the first time)
+            let userLocation = try await locationProvider.requestLocation()
+            
+            // Search for bookshops near it
+            locations = try await searchService.search(near: userLocation)
+            lastRefreshed = Date()
+            
+        } catch is CancellationError {
+            // Tab was closed mid-search. Nothing to show.
+            
+        } catch {
+            // An old request that was replaced after the tab closed: ignore it
+            guard !Task.isCancelled else { return }
+            
+            // Location or search failed: show the error's message in the alert
+            errorMessage = error.localizedDescription
+            isShowingError = true
+            
+            // Results from an earlier location no longer apply
+            locations = []
+            selectedLocationID = nil
         }
     }
 }
@@ -122,6 +172,7 @@ struct BookshopListView: View {
 // ADDITIONAL
 
 /**
+ BOOKSHOP ROW
  Displays a single bookshop location.
  */
 private struct BookshopRow: View {
@@ -143,10 +194,7 @@ private struct BookshopRow: View {
         
         return layout {
             
-            HStack(spacing: 8) {
-                
-                // --- LOCATION ICON
-                Image(systemName: "mappin.and.ellipse")
+            Label {
                 
                 VStack(alignment: .leading, spacing: 2) {
                     
@@ -155,11 +203,16 @@ private struct BookshopRow: View {
                         .font(.headline)
                     
                     // --- DISTANCE AWAY
-                    Text("INSERT km away")
+                    Text("\(location.distanceText) away")
                         .font(.subheadline)
                         .foregroundStyle(Color.brandSecondaryText)
                         .monospacedDigit()
                 }
+                
+            } icon: {
+                
+                // --- LOCATION ICON
+                Image(systemName: "mappin.and.ellipse")
             }
             //DYNAMIC TYPING
             .frame(maxWidth: .infinity, alignment: .leading)

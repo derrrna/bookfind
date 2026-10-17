@@ -8,9 +8,9 @@
 import SwiftUI
 
 /**
- Shows the cover of a book. Fills whatever width its parent gives it and
- works out its own height from the aspect ratio, so callers size it with
- .frame(width:) or .containerRelativeFrame instead of passing numbers in.
+ BookCoverView (cover image of a book).
+ Fills whatever width its parent gives it and works out its own height from the
+ aspect ratio, so callers size it with .frame(width:) or .containerRelativeFrame.
  */
 struct BookCoverView: View {
     

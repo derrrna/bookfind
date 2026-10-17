@@ -8,38 +8,34 @@
 import CoreLocation
 import Foundation
 
+/**
+ BookshopLocation (one bookshop found by the search).
+ */
 struct BookshopLocation: Identifiable, Equatable {
     
     // INFORMATION
-    let id = UUID()
     let title: String
-    let subtitle: String
+    
+    // DISTANCE TO USER
+    let distanceToUser: Double
     
     // COORDINATES
     let latitude: Double
     let longitude: Double
     
+    // ID
+    var id: String {
+        "\(title)|\(latitude)|\(longitude)"
+    }
+    
+    // convert into location object
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
     
-    var coordinateText: String {
-        String(format: "%.6f, %.6f", latitude, longitude)
+    // DISTANCE TEXT
+    var distanceText: String {
+        Measurement(value: distanceToUser, unit: UnitLength.meters)
+            .formatted(.measurement(width: .abbreviated, usage: .road))
     }
-    
-    // DEFAULTS - TESTS
-    static let defaults = [
-        BookshopLocation(
-            title: "Readings Carlton",
-            subtitle: "Bookshop in Carlton",
-            latitude: -37.7979994,
-            longitude: 144.9671100),
-        
-        BookshopLocation(
-            title: "Paperback Bookshop",
-            subtitle: "Bookshop in Melbourne",
-            latitude: -37.8115,
-            longitude: 144.9714)
-    ]
-    
 }
