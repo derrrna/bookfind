@@ -275,9 +275,9 @@ struct BookshelfCard: View {
             // --- BOOK COVER
             BookCoverView(
                 urlString: shelf.books.first?.coverImage,
-                width: min(coverWidth, 110),
-                height: min(coverWidth, 110) * 100 / 70
+                aspectRatio: 70.0 / 100.0
             )
+            .frame(width: min(coverWidth, 110))
 
             // --- BOOKSHELF INFORMATION
             //TODO: check text sizing .font(?)

@@ -50,7 +50,10 @@ struct WishlistView: View {
                             // Visible equivalent of the swipe action. Shape changes as
                             // well as colour, so colour is not the only indicator.
                             Button {
-                                book.wantToBuy.toggle()
+                                // animated, so an unstarred book slides out of the wishlist
+                                withAnimation {
+                                    book.wantToBuy.toggle()
+                                }
                             } label: {
                                 Image(systemName: book.wantToBuy ? "star.fill" : "star")
                                     .foregroundStyle(Color.accentColor)

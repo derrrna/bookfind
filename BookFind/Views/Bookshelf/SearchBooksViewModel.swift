@@ -476,11 +476,8 @@ private struct SearchBookRow: View {
             
             // --- BOOK COVER
             // same size as the rows in BookshelfView (BookRowView)
-            BookCoverView(
-                urlString: result.coverImage,
-                width: min(coverWidth, 72),
-                height: min(coverWidth, 72) * 1.5
-            )
+            BookCoverView(urlString: result.coverImage)
+                .frame(width: min(coverWidth, 72))
             
             // --- BOOK DETAILS
             VStack(alignment: .leading, spacing: 4) {

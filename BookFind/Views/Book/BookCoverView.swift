@@ -8,52 +8,54 @@
 import SwiftUI
 
 /**
- Shows the cover of a book. Resizable through its properties.
+ Shows the cover of a book. Fills whatever width its parent gives it and
+ works out its own height from the aspect ratio, so callers size it with
+ .frame(width:) or .containerRelativeFrame instead of passing numbers in.
  */
 struct BookCoverView: View {
     
     // 1. INPUT
     let urlString: String?
-    let width: CGFloat
-    let height: CGFloat
+    // Width divided by height. Default is a 2:3 book cover.
+    var aspectRatio: CGFloat = 2.0 / 3.0
     var cornerRadius: CGFloat = 4
     var fillsFrame: Bool = true
     
     // 2. VIEW
     var body: some View {
         
-        ZStack {
+        // --- BACKGROUND SHAPE
+        // Sets the cover's size from the aspect ratio. The image goes in an
+        // overlay, so a filled image can't push the cover bigger than this.
+        //TODO: change to asset
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .fill(.clear)
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            .overlay {
             
-            // --- BACKGROUND SHAPE
-            //TODO: change to asset
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(.clear)
-            
-            // --- COVER IMAGE
-            if let url {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case let .success(image):
-                        if fillsFrame {
-                            image.resizable().scaledToFill()
-                        } else {
-                            image.resizable().scaledToFit()
+                // --- COVER IMAGE
+                if let url {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case let .success(image):
+                            if fillsFrame {
+                                image.resizable().scaledToFill()
+                            } else {
+                                image.resizable().scaledToFit()
+                            }
+                        case .empty:
+                            ProgressView()
+                        case .failure:
+                            placeholder
+                        @unknown default:
+                            placeholder
                         }
-                    case .empty:
-                        ProgressView()
-                    case .failure:
-                        placeholder
-                    @unknown default:
-                        placeholder
                     }
+                } else {
+                    placeholder
                 }
-            } else {
-                placeholder
             }
-        }
-        // Guards against a zero or negative size during the first layout pass.
-        .frame(width: max(width, 1), height: max(height, 1))
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
     }
     
     /**
@@ -75,10 +77,12 @@ struct BookCoverView: View {
                 .fill(Color.brandSurfaceSecondary)
             
             Image(systemName: "book.closed")
-                // DYNAMIC TYPE: resizes the icon with max size specified
                 //DYNAMIC TYPING
-                // Never smaller than the 11pt iOS minimum.
-                .font(.system(size: max(height * 0.3, 11)))
+                // Fits the cover's width, then shrinks to 40% of it, so the
+                // icon always scales with the cover without needing its size.
+                .resizable()
+                .scaledToFit()
+                .scaleEffect(0.4)
                 .foregroundStyle(Color.brandOnSurface)
         }
     }

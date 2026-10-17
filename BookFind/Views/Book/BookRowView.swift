@@ -38,11 +38,8 @@ struct BookRowView: View {
         return layout {
             
             // --- BOOK COVER
-            BookCoverView(
-                urlString: book.coverImage,
-                width: min(coverWidth, 72),
-                height: min(coverWidth, 72) * 1.5
-            )
+            BookCoverView(urlString: book.coverImage)
+                .frame(width: min(coverWidth, 72))
             
             // --- TITLE + AUTHOR
             VStack(alignment: .leading, spacing: 4) {
