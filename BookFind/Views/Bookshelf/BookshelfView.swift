@@ -127,12 +127,26 @@ struct BookshelfView: View {
             // --- RECOMMENDATIONS
             Section {
                 
-                ContentUnavailableView {
-                    Label("No Recommendations", systemImage: "sparkles")
-                } description: {
-                    Text("Generated recommendations will appear here.")
+                if shelf.recommendations.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Recommendations", systemImage: "sparkles")
+                    } description: {
+                        Text("Generated recommendations will appear here.")
+                    }
                 }
-                
+                else {
+                    
+                    Text("Recommendation Axis")
+                    Text(shelf.recommendationAxis)
+                    
+                    ForEach(shelf.recommendations) { recommendation in
+                        
+                        BookRowView(book: recommendation.book)
+                        
+                    }
+                    
+                }
+
             } header: {
                 
                 HStack {

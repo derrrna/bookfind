@@ -59,7 +59,7 @@ struct RecommendationBook: Decodable {
     var authors: [String]
     
     @Guide(description: "One sentence saying where this book sits on the axis.")
-    var reasonAxis: String
+    var axisPosition: String
     
     @Guide(description: "One sentence naming at least two books from the shelf that this book connects to, and what links them.")
     var reasonConnections: String
@@ -67,7 +67,7 @@ struct RecommendationBook: Decodable {
     enum CodingKeys: CodingKey {
         case title
         case authors
-        case reasonAxis
+        case axisPosition
         case reasonConnections
     }
     
@@ -79,7 +79,7 @@ struct RecommendationBook: Decodable {
         
         self.title = try container.decode(String.self, forKey: .title)
         self.authors = try container.decode([String].self, forKey: .authors)
-        self.reasonAxis = try container.decode(String.self, forKey: .reasonAxis)
+        self.axisPosition = try container.decode(String.self, forKey: .axisPosition)
         self.reasonConnections = try container.decode(String.self, forKey: .reasonConnections)
     }
     

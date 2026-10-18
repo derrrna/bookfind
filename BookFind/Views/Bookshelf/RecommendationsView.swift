@@ -34,6 +34,7 @@ struct RecommendationsView: View {
         
         List {
             
+            //TODO: replace with UI from Figma later with swiping feature.
             ForEach(shelf.recommendations) { recommendation in
                 BookRowView(book: recommendation.book)
             }

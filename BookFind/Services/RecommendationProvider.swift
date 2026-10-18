@@ -68,8 +68,9 @@ struct RecommendationProvider {
         }
         
         // If Gemini fails, then use Foundation model
-        appleRecommendations()
+//        appleRecommendations()
         
+        // 
         
     }
     
@@ -102,7 +103,7 @@ struct RecommendationProvider {
             properties: [
                 "title": .string(description: "The title of the book."),
                 "authors": .array(items: .string(), description: "The author(s) of the book."),
-                "reasonAxis": .string(description: "One sentence saying where this book sits on the axis."),
+                "axisPosition": .string(description: "One sentence saying where this book sits on the axis."),
                 "reasonConnections": .string(description: "One sentence naming at least two books from the shelf that this book connects to, and what links them."),
             ]
         )
