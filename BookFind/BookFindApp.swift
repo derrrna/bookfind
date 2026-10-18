@@ -8,12 +8,22 @@
 import SwiftUI
 import SwiftData
 
+import FirebaseCore
+import FirebaseAppCheck
+
 @main
 struct BookFindApp: App {
     
-    // Sets the navigation and tab bar appearance once, at launch.
     init() {
+        // NAVBAR CUSTOM THEME
         NavigationBarTheme.apply()
+
+        #if DEBUG
+        AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
+        #endif
+
+        // FIREBASE CONNECTION: For Gemini AI API
+        FirebaseApp.configure()
     }
     
     var body: some Scene {
@@ -21,7 +31,7 @@ struct BookFindApp: App {
             MainTabView()
                 .tint(Color.brown)
         }
-        // DATABASE: creates Bookshelf, Book tables
-        .modelContainer(for: [Bookshelf.self, Book.self])
+        // DATABASE: creates Bookshelf, Book tables, Recomendation
+        .modelContainer(for: [Bookshelf.self, Book.self, Recommendation.self])
     }
 }

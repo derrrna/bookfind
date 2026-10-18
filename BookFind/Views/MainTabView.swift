@@ -41,5 +41,7 @@ struct MainTabView: View {
             .tabItem { Label("About", systemImage: "person.fill") }
             
         }
+
     }
+
 }

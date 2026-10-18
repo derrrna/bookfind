@@ -7,11 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B1C8D9F930849124006C8DF4 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B1C8D9F830849124006C8DF4 /* GoogleService-Info.plist */; };
+		B1C8D9FC3084926D006C8DF4 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = B1C8D9FB3084926D006C8DF4 /* FirebaseAILogic */; };
+		B1C8D9FE3084926D006C8DF4 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = B1C8D9FD3084926D006C8DF4 /* FirebaseAppCheck */; };
 		B1F7BF363063785E00284E89 /* Secrets.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = B1F7BF353063785E00284E89 /* Secrets.xcconfig */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		B174B1503062648000319A18 /* BookFind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookFind.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1C8D9F830849124006C8DF4 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		B1F7BF353063785E00284E89 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -41,6 +45,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1C8D9FE3084926D006C8DF4 /* FirebaseAppCheck in Frameworks */,
+				B1C8D9FC3084926D006C8DF4 /* FirebaseAILogic in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -50,6 +56,7 @@
 		B174B1473062648000319A18 = {
 			isa = PBXGroup;
 			children = (
+				B1C8D9F830849124006C8DF4 /* GoogleService-Info.plist */,
 				B1F7BF353063785E00284E89 /* Secrets.xcconfig */,
 				B174B1523062648000319A18 /* BookFind */,
 				B174B1513062648000319A18 /* Products */,
@@ -84,6 +91,8 @@
 			);
 			name = BookFind;
 			packageProductDependencies = (
+				B1C8D9FB3084926D006C8DF4 /* FirebaseAILogic */,
+				B1C8D9FD3084926D006C8DF4 /* FirebaseAppCheck */,
 			);
 			productName = BookFind;
 			productReference = B174B1503062648000319A18 /* BookFind.app */;
@@ -113,6 +122,9 @@
 			);
 			mainGroup = B174B1473062648000319A18;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B1C8D9FA3084926D006C8DF4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B174B1513062648000319A18 /* Products */;
 			projectDirPath = "";
@@ -129,6 +141,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1F7BF363063785E00284E89 /* Secrets.xcconfig in Resources */,
+				B1C8D9F930849124006C8DF4 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -354,6 +367,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B1C8D9FA3084926D006C8DF4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.0.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B1C8D9FB3084926D006C8DF4 /* FirebaseAILogic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1C8D9FA3084926D006C8DF4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAILogic;
+		};
+		B1C8D9FD3084926D006C8DF4 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1C8D9FA3084926D006C8DF4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B174B1483062648000319A18 /* Project object */;
 }
