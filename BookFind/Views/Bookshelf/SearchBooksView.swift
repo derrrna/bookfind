@@ -11,7 +11,7 @@ import SwiftUI
 /**
  SearchBooksViewModel (searching Google Books and adding results to a shelf).
  */
-struct SearchBooksViewModel: View {
+struct SearchBooksView: View {
     
     // 1. INPUT
     // The shelf the results get added to

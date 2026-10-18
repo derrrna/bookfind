@@ -54,7 +54,7 @@ final class Recommendation {
         id: UUID = UUID(),
         createdAt: Date = Date(),
         book: Book,
-        bookshelf: Bookshelf,
+        bookshelf: Bookshelf? = nil,
         axisPosition: String? = nil,
         reasonConnections: String? = nil,
         swipeState: SwipeState

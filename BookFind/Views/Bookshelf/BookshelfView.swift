@@ -106,7 +106,7 @@ struct BookshelfView: View {
                     
                     // --- ADD BOOKS BUTTON
                     NavigationLink {
-                        SearchBooksViewModel(shelf: shelf)
+                        SearchBooksView(shelf: shelf)
                     } label: {
                         // text first, symbol after, in one line
                         Text("Add \(Image(systemName: "plus"))")

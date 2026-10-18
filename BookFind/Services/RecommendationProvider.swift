@@ -24,6 +24,7 @@ struct RecommendationProvider {
         
         case emptyResponse
         case unavailable
+        case noMatches
         
         var errorDescription: String? {
             
@@ -32,6 +33,8 @@ struct RecommendationProvider {
                 "No recommendations came back. Please try again."
             case .unavailable:
                 "Recommendations are unavailable right now. Please try again later."
+            case .noMatches:
+                "None of the recommended books could be found. Please try again."
             }
         }
     }
@@ -51,27 +54,64 @@ struct RecommendationProvider {
         Output: for each recommended book, the title, the author(s), its position on the axis, and one sentence naming at least two books from the shelf that it connects to.
         """
     
+    // 3. PROPERTIES
+    
+    // Matches each recommended book to a real one on Google Books
+    private let bookSearch = BookSearch()
+    
     /**
      Generates a list of book recommendations based on a bookshelf.
      Tries with Gemini first, then if errors occur (eg. rate-limit reached) tries Apple's Foundation Model as a fallback.
      */
-    func generate(for shelf: Bookshelf) async throws -> RecommendationData {
+    func generate(for shelf: Bookshelf) async throws -> (axis: String, recommendations: [Recommendation]) {
         
+        // PROMPTING
         // Create the prompt based on the bookshelf
         let shelfPrompt = prompt(for: shelf)
         
+        var recommendations: RecommendationData
+        
         // Run gemini first, then apple recommendation
         do {
-            return try await geminiRecommendations(prompt: shelfPrompt)
+            recommendations = try await geminiRecommendations(prompt: shelfPrompt)
         } catch {
             throw RecommendationError.unavailable
         }
         
         // If Gemini fails, then use Foundation model
-//        appleRecommendations()
+//        do {
+//            recommendations = try await appleRecommendations()
+//        } catch {
+//            throw RecommendationError.unavailable
+//        }
         
-        // 
+        // GETTING BOOKS FROM GOOGLE BOOKS
+        // Each match becomes a Book + Recommendation (not saved yet, the view saves them)
+        var matched: [Recommendation] = []
         
+        for recommended in recommendations.recommendedBooks {
+            
+            // MATCH: skip books Google can't find, or that are already on the shelf
+            guard let googleBook = try? await bookSearch.requestBook(named: recommended.title, author: recommended.authors.first),
+                  shelf.books.contains(where: { $0.represents(googleBook) }) == false
+            else { continue }
+            
+            matched.append(
+                Recommendation(
+                    book: Book(googleBookData: googleBook),
+                    axisPosition: recommended.axisPosition,
+                    reasonConnections: recommended.reasonConnections,
+                    swipeState: .unswiped
+                )
+            )
+        }
+        
+        // NOTHING MATCHED: nothing to hand back
+        guard matched.isEmpty == false else {
+            throw RecommendationError.noMatches
+        }
+        
+        return (recommendations.axis, matched)
     }
     
     /**

@@ -55,11 +55,18 @@ struct BookSearch {
     /**
      REQUEST BOOKS
      Builds the Google Books URL for a title search and decodes the books from the response.
+     Author is optional: given (recommendations), the search also matches the author.
      */
-    func requestBooks(named title: String) async throws -> [GoogleBookData] {
+    func requestBooks(named title: String, author: String? = nil) async throws -> [GoogleBookData] {
         
         guard let apiKey else {
             throw SearchError.missingAPIKey
+        }
+        
+        // QUERY: title only, or title + author when an author is given
+        var query = "intitle:\(title)"
+        if let author, author.isEmpty == false {
+            query += " inauthor:\(author)"
         }
         
         var components = URLComponents()
@@ -67,7 +74,7 @@ struct BookSearch {
         components.host = "www.googleapis.com"
         components.path = "/books/v1/volumes"
         components.queryItems = [
-            URLQueryItem(name: "q", value: "intitle:\(title)"),
+            URLQueryItem(name: "q", value: query),
             URLQueryItem(name: "maxResults", value: "\(Self.maximumResults)"),
             URLQueryItem(name: "key", value: apiKey),
         ]
@@ -92,6 +99,18 @@ struct BookSearch {
         // and ForEach needs every ID to be unique, so keep only the first copy of each
         var seenIDs = Set<String>()
         return books.filter { seenIDs.insert($0.id).inserted }
+    }
+    
+    /**
+     REQUEST BOOK
+     Finds one book by title and author: the first Google Books result, or nil if nothing matches.
+     */
+    func requestBook(named title: String, author: String?) async throws -> GoogleBookData? {
+        
+        // SURNAME ONLY: "J.M. Coetzee" and "J. M. Coetzee" both become "Coetzee", so spacing can't cause a miss
+        let surname = author?.split(separator: " ").last.map(String.init)
+        
+        return try await requestBooks(named: title, author: surname).first
     }
     
     /**

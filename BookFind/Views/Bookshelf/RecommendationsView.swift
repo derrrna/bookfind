@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 /**
  RecommendationsView (generates and lists a shelf's book recommendations).
@@ -29,7 +30,10 @@ struct RecommendationsView: View {
     // Recommendation generation
     private let recommendationProvider = RecommendationProvider()
     
-    // 3. VIEW
+    // 3. ENVIRONMENT
+    @Environment(\.modelContext) private var modelContext
+    
+    // 4. VIEW
     var body: some View {
         
         List {
@@ -84,11 +88,9 @@ struct RecommendationsView: View {
         defer { isGenerating = false }
         
         do {
-            let data = try await recommendationProvider.generate(for: shelf)
+            let result = try await recommendationProvider.generate(for: shelf)
+            saveRecommendations(axis: result.axis, recommendations: result.recommendations)
             hasGenerated = true
-            
-            // TEMP: T5b test, prints the raw result. Replaced by saving in T5e.
-            print("RECOMMENDATIONS:", data)
             
         } catch is CancellationError {
             // Page was closed mid-generation. Nothing to show.
@@ -97,9 +99,33 @@ struct RecommendationsView: View {
             // A request that was cancelled after the page closed: ignore it
             guard !Task.isCancelled else { return }
             
-            // Gemini and the fallback both failed: show the error's message in the alert
+            // Generation or matching failed: show the error's message in the alert
             errorMessage = error.localizedDescription
             isShowingError = true
+        }
+    }
+
+    /**
+     SAVE RECOMMENDATIONS
+     Replaces the shelf's old recommendations with the new ones from the provider.
+     */
+    private func saveRecommendations(axis: String, recommendations: [Recommendation]) {
+        
+        // CLEAR: old recommendations go (copied first, so the list isn't changed while looping over it)
+        let oldRecommendations = shelf.recommendations
+        
+        for old in oldRecommendations {
+            modelContext.delete(old)
+        }
+        
+        // AXIS: one per shelf, replaced each generation
+        shelf.recommendationAxis = axis
+        
+        // SAVE: each recommendation and its book, attached to this shelf
+        for recommendation in recommendations {
+            modelContext.insert(recommendation.book)
+            modelContext.insert(recommendation)
+            recommendation.bookshelf = shelf
         }
     }
 }
