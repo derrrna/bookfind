@@ -1,0 +1,145 @@
+//
+//  RecommendationProvider.swift
+//  BookFind
+//
+//  Created by Danna Pabayo on 18/10/2026.
+//
+
+import FirebaseAILogic
+import FoundationModels
+import Foundation
+
+/**
+ 
+ */
+struct RecommendationProvider {
+    
+    // 1. TYPES
+    
+    /**
+     RECOMMENDATION ERROR
+     What can go wrong, with a message the user can read.
+     */
+    enum RecommendationError: LocalizedError {
+        
+        case emptyResponse
+        case unavailable
+        
+        var errorDescription: String? {
+            
+            switch self {
+            case .emptyResponse:
+                "No recommendations came back. Please try again."
+            case .unavailable:
+                "Recommendations are unavailable right now. Please try again later."
+            }
+        }
+    }
+    
+    // 2. CONSTANTS
+    
+    // Prompt
+    // The fixed instructions sent before the shelf. Same for Gemini and Apple's model.
+    private static let prompt = """
+        You are a book recommendation engine. You will be given a bookshelf of books, title and author only. Do the following:
+        - For each book, reduce it to the human situation it is about. Not plot, not genre.
+        - Find what repeats across ALL the books, not just two or three. Discard anything that only matches a subset.
+        - Name that repeat as an axis with two poles, not a topic word. "Self-deception" is a topic and is not acceptable. "What a person wants versus what they will admit to wanting" is an axis.
+        - Recommend 5 books that sit on the same axis but occupy positions the shelf does not already have, with a secondary match on form and register.
+        - Reject any recommendation that connects to only one book on the shelf.
+        - Do not recommend any book already on the shelf.
+        Output: for each recommended book, the title, the author(s), its position on the axis, and one sentence naming at least two books from the shelf that it connects to.
+        """
+    
+    /**
+     Generates a list of book recommendations based on a bookshelf.
+     Tries with Gemini first, then if errors occur (eg. rate-limit reached) tries Apple's Foundation Model as a fallback.
+     */
+    func generate(for shelf: Bookshelf) async throws -> RecommendationData {
+        
+        // Create the prompt based on the bookshelf
+        let shelfPrompt = prompt(for: shelf)
+        
+        // Run gemini first, then apple recommendation
+        do {
+            return try await geminiRecommendations(prompt: shelfPrompt)
+        } catch {
+            throw RecommendationError.unavailable
+        }
+        
+        // If Gemini fails, then use Foundation model
+        appleRecommendations()
+        
+        
+    }
+    
+    /**
+     PROMPT
+     Builds the full prompt: the fixed instructions, then one line per book on the shelf.
+     */
+    private func prompt(for shelf: Bookshelf) -> String {
+        
+        // SHELF: one line per book, "Title, Author". Title only if no author is known.
+        let shelfList = shelf.books
+            .map { book in
+                let authors = (book.authors ?? []).joined(separator: ", ")
+                return authors.isEmpty ? book.title : "\(book.title), \(authors)"
+            }
+            .joined(separator: "\n")
+        
+        return Self.prompt + "\n\nBookshelf:\n" + shelfList
+    }
+    
+    /**
+     GEMINI RECOMMENDATIONS
+     Sends the prompt to Gemini (through Firebase) and decodes its JSON reply into RecommendationData.
+     */
+    private func geminiRecommendations(prompt: String) async throws -> RecommendationData {
+        
+        // SCHEMA: the shape Gemini's JSON must follow.
+        // Keys match RecommendationData exactly.
+        let book = Schema.object(
+            properties: [
+                "title": .string(description: "The title of the book."),
+                "authors": .array(items: .string(), description: "The author(s) of the book."),
+                "reasonAxis": .string(description: "One sentence saying where this book sits on the axis."),
+                "reasonConnections": .string(description: "One sentence naming at least two books from the shelf that this book connects to, and what links them."),
+            ]
+        )
+        
+        let jsonSchema = Schema.object(
+            properties: [
+                "axis": .string(description: "What every book on the shelf has in common, written as a tension between two opposite poles. Never a single topic word."),
+                "recommendedBooks": .array(items: book, minItems: 5, maxItems: 5),
+            ]
+        )
+        
+        // MODEL: Gemini Developer API (free tier), replying as JSON in the shape above
+        let ai = FirebaseAI.firebaseAI(backend: .googleAI())
+        let model = ai.generativeModel(
+            modelName: "gemini-3.8-flash",
+            generationConfig: GenerationConfig(
+                responseMIMEType: "application/json",
+                responseSchema: jsonSchema
+            )
+        )
+        
+        let response = try await model.generateContent(prompt)
+        
+        // DECODE: JSON text -> RecommendationData (uses its init(from:))
+        guard let text = response.text else {
+            throw RecommendationError.emptyResponse
+        }
+        
+        return try JSONDecoder().decode(RecommendationData.self, from: Data(text.utf8))
+    }
+    
+    /**
+     
+     */
+    private func appleRecommendations() {
+        
+        
+    }
+    
+}

@@ -144,7 +144,7 @@ struct BookshelfView: View {
                     
                     // --- GENERATE RECOMMENDATIONS BUTTON
                     NavigationLink {
-                        //TODO: Add the recommendations page
+                        RecommendationsView(shelf: shelf)
                     } label: {
                         // text first, symbol after, in one line
                         Text("Generate \(Image(systemName: "sparkles"))")

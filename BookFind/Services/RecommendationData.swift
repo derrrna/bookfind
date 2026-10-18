@@ -7,13 +7,15 @@
 
 import FoundationModels
 
+
+// Applicable to both:
+// - Gemini (through Firebase)
+// - Apple's Foundation Model
+ 
 /**
- Applicable to both:
- - Gemini (through Firebase)
- - Apple's Foundation Model
+ RECOMMENDATION DATA
+ The list of recommended books with an axis generated from its bookshelf.
  */
-
-
 @Generable(description: "A list of five personalised book recommendations based on the user's bookshelf.")
 struct RecommendationData: Decodable {
     
@@ -43,7 +45,10 @@ struct RecommendationData: Decodable {
     
 }
 
-
+/**
+ RECOMMENDATION BOOK
+ A single book recommendation.
+ */
 @Generable(description: "A single book reccomendation with basic information")
 struct RecommendationBook: Decodable {
     
