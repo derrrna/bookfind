@@ -18,7 +18,7 @@ final class Bookshelf {
     
     // BOOKS + RECS
     var books: [Book] = []
-    // Deleting the shelf deletes its recommendations too (cascade)
+    // CASCADE: deleting the shelf deletes its recommendations too
     @Relationship(deleteRule: .cascade, inverse: \Recommendation.bookshelf)
     var recommendations: [Recommendation] = []
 

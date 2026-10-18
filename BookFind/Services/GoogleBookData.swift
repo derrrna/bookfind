@@ -21,6 +21,7 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
     
     // id sits at the top of the item, everything else is inside volumeInfo
     private enum CodingKeys: String, CodingKey {
+        
         case id
         case volumeInfo
     }
