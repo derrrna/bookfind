@@ -88,6 +88,7 @@ struct RecommendationsView: View {
         defer { isGenerating = false }
         
         do {
+            
             let result = try await recommendationProvider.generate(for: shelf)
             saveRecommendations(axis: result.axis, recommendations: result.recommendations)
             hasGenerated = true

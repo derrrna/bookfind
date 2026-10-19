@@ -85,6 +85,9 @@ struct RecommendationProvider {
 //            throw RecommendationError.unavailable
 //        }
         
+        // TEMP: raw Gemini result, before Google Books matching
+        print("RECOMMENDATIONS:", recommendations)
+        
         // GETTING BOOKS FROM GOOGLE BOOKS
         // Each match becomes a Book + Recommendation (not saved yet, the view saves them)
         var matched: [Recommendation] = []
@@ -92,7 +95,12 @@ struct RecommendationProvider {
         for recommended in recommendations.recommendedBooks {
             
             // MATCH: skip books Google can't find, or that are already on the shelf
-            guard let googleBook = try? await bookSearch.requestBook(named: recommended.title, author: recommended.authors.first),
+            let lookup = try? await bookSearch.requestBook(named: recommended.title, author: recommended.authors.first)
+            
+            // TEMP: what each lookup returned
+            print("TEMP MATCH:", recommended.title, "→", lookup?.title ?? "NO MATCH")
+            
+            guard let googleBook = lookup,
                   shelf.books.contains(where: { $0.represents(googleBook) }) == false
             else { continue }
             
@@ -116,19 +124,38 @@ struct RecommendationProvider {
     
     /**
      PROMPT
-     Builds the full prompt: the fixed instructions, then one line per book on the shelf.
+     Builds the full prompt: the fixed instructions, one line per book on the shelf,
+     then any earlier recommendations the user liked (read before they are replaced).
      */
     private func prompt(for shelf: Bookshelf) -> String {
         
-        // SHELF: one line per book, "Title, Author". Title only if no author is known.
+        // SHELF: one line per book on the shelf
         let shelfList = shelf.books
-            .map { book in
-                let authors = (book.authors ?? []).joined(separator: ", ")
-                return authors.isEmpty ? book.title : "\(book.title), \(authors)"
-            }
+            .map { bookLine(for: $0) }
             .joined(separator: "\n")
         
-        return Self.prompt + "\n\nBookshelf:\n" + shelfList
+        var fullPrompt = Self.prompt + "\n\nBookshelf:\n" + shelfList
+        
+        // LIKED: earlier recommendations the user liked, used as extra taste, never re-recommended
+        let likedList = shelf.recommendations
+            .filter { $0.swipeState == .liked }
+            .map { bookLine(for: $0.book) }
+            .joined(separator: "\n")
+        
+        if likedList.isEmpty == false {
+            fullPrompt += "\n\nThe reader liked these earlier recommendations. Treat them as part of their taste, but do not recommend them again:\n" + likedList
+        }
+        
+        return fullPrompt
+    }
+    
+    /**
+     BOOK LINE
+     One book as a prompt line: "Title, Author". Title only if no author is known.
+     */
+    private func bookLine(for book: Book) -> String {
+        let authors = (book.authors ?? []).joined(separator: ", ")
+        return authors.isEmpty ? book.title : "\(book.title), \(authors)"
     }
     
     /**
