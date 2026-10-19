@@ -16,6 +16,9 @@ struct RecommendationsView: View {
     // 1. INPUT
     let shelf: Bookshelf
     
+    // Recommendation generation
+    private let recommendationProvider = RecommendationProvider()
+    
     // 2. STATE VARIABLES
     
     // True while a model is generating (shows the spinner)
@@ -27,38 +30,123 @@ struct RecommendationsView: View {
     @State private var errorMessage: String = ""
     @State private var isShowingError: Bool = false
     
-    // Recommendation generation
-    private let recommendationProvider = RecommendationProvider()
+    // Going through each recommendation
+    @State private var index = 0
+
     
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
+    // Goes back to BookshelfView after the last card
+    @Environment(\.dismiss) private var dismiss
     
     // 4. VIEW
     var body: some View {
-        
-        List {
+
+        ScrollView {
             
-            //TODO: replace with UI from Figma later with swiping feature.
-            ForEach(shelf.recommendations) { recommendation in
-                BookRowView(book: recommendation.book)
-            }
-            
-        }
-        
-        // IF NO RECOMMENDATIONS: spinner while generating, otherwise the empty message
-        .overlay {
-            if shelf.recommendations.isEmpty {
-                if isGenerating {
-                    ProgressView("Generating recommendations…")
-                } else {
-                    ContentUnavailableView(
-                        "No Recommendations",
-                        systemImage: "sparkles",
-                        description: Text("Generated recommendations will appear here.")
-                    )
+            VStack(spacing: 24) {
+                
+                // Old cards stay hidden while new ones are generating
+                if isGenerating == false, let recommendation = currentRecommendation {
+                    
+                    // Number
+                    Text("\(index + 1) of \(sortedRecommendations.count)")
+                        .foregroundStyle(Color.brandPrimary)
+                    
+                    // Book Cover (adjust to be larger
+                    HStack(spacing: 16) {
+                        
+                        // dislike
+                        Button {
+                            swipe(recommendation, as: .dislike)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.title2)
+                                .foregroundStyle(Color.black)
+                        }
+                        .accessibilityLabel("Dislike")
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.extraLarge)
+                        .tint(Color.white)
+                        .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+                        
+                        BookCoverView(urlString: recommendation.book.coverImage, cornerRadius: 8)
+                            .frame(width: 180)
+                            .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                        
+                        // like
+                        Button {
+                            swipe(recommendation, as: .liked)
+                        } label: {
+                            Image(systemName: "heart.fill")
+                                .font(.title2)
+                                .foregroundStyle(Color.white)
+                        }
+                        .accessibilityLabel("Like")
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.extraLarge)
+                        .tint(Color.brandSurface)
+                        .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+                    }
+                    
+                    // --- TITLE AND AUTHOR
+                    VStack(spacing: 6) {
+                        
+                        // Title
+                        Text(recommendation.book.title)
+                            .font(.title.bold())
+                        
+                        // Author
+                        if let authors = recommendation.book.authors, authors.isEmpty == false {
+                            Text("By \(authors.formatted(.list(type: .and)))")
+                                .font(.headline)
+                        }
+                    }
+                    .foregroundStyle(Color.brandPrimary)
+                    
+                    NavigationLink("View Book") {
+                        BookView(recommendation: recommendation)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    
+                    // Recommendation reasoning
+                    reasonSection("Bookshelf Relation", text: recommendation.axisPosition)
+                    reasonSection("Reason for Recommendation", text: recommendation.reasonConnections)
                 }
             }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 24)
+            // FULL WIDTH: without this the ScrollView shrinks to its content, which is empty while generating
+            .frame(maxWidth: .infinity)
         }
+        
+        // BACKGROUND
+        .background(Color.brandBackground)
+        
+        // TITLES
+        .navigationBarTitleDisplayMode(.inline)
+        
+        // HIDE THE TAB BAR ON THIS PAGE
+        .toolbar(.hidden, for: .tabBar)
+        
+        // SPINNER while generating (even if old recommendations exist), otherwise the empty message
+        .overlay {
+            if isGenerating {
+                ProgressView("Generating recommendations…")
+            } else if shelf.recommendations.isEmpty {
+                ContentUnavailableView(
+                    "No Recommendations",
+                    systemImage: "sparkles",
+                    description: Text("Generated recommendations will appear here.")
+                )
+            }
+        }
+        .navigationTitle("Recommendations")
         
         // ERROR ALERT
         .alert("Unable to Generate Recommendations", isPresented: $isShowingError) {
@@ -72,6 +160,57 @@ struct RecommendationsView: View {
             await generateRecommendations()
         }
         
+    }
+
+    /**
+     SORTED RECOMMENDATIONS
+     The shelf's recommendations in the order they were created, so the same index always gives the same card.
+     */
+    private var sortedRecommendations: [Recommendation] {
+        shelf.recommendations.sorted { $0.createdAt < $1.createdAt }
+    }
+
+    /**
+     CURRENT RECOMMENDATION
+     The recommendation at the index, or nil once every card has been shown.
+     */
+    private var currentRecommendation: Recommendation? {
+        sortedRecommendations.indices.contains(index) ? sortedRecommendations[index] : nil
+    }
+
+    /**
+     REASON SECTION
+     A heading with one reason under it, styled like the synopsis in BookView. Hidden if the text is missing.
+     */
+    @ViewBuilder
+    private func reasonSection(_ title: String, text: String?) -> some View {
+        
+        if let text, text.isEmpty == false {
+            
+            VStack(spacing: 8) {
+                
+                Text(title)
+                    .font(.title2.bold())
+                    .foregroundStyle(Color.brandPrimary)
+                
+                Text(text)
+            }
+        }
+    }
+    
+    /**
+     SWIPE
+     Saves the like or dislike, moves to the next card, and goes back to the shelf after the last one.
+     */
+    private func swipe(_ recommendation: Recommendation, as state: SwipeState) {
+        
+        recommendation.swipeState = state
+        index += 1
+        
+        // LAST CARD DONE: back to BookshelfView
+        if index >= sortedRecommendations.count {
+            dismiss()
+        }
     }
     
     /**

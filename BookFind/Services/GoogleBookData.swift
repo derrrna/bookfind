@@ -8,7 +8,7 @@
 import Foundation
 
 struct GoogleBookData: Decodable, Identifiable, Hashable {
-
+ 
     let id: String
     let title: String
     let authors: [String]?

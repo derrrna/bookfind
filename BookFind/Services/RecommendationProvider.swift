@@ -6,11 +6,11 @@
 //
 
 import FirebaseAILogic
-import FoundationModels
 import Foundation
 
 /**
- 
+ RECOMMENDATION PROVIDER
+ Asks Gemini for recommendations for a shelf and matches each one to a real book on Google Books.
  */
 struct RecommendationProvider {
     
@@ -42,16 +42,17 @@ struct RecommendationProvider {
     // 2. CONSTANTS
     
     // Prompt
-    // The fixed instructions sent before the shelf. Same for Gemini and Apple's model.
+    // The fixed instructions sent before the shelf.
     private static let prompt = """
         You are a book recommendation engine. You will be given a bookshelf of books, title and author only. Do the following:
         - For each book, reduce it to the human situation it is about. Not plot, not genre.
         - Find what repeats across ALL the books, not just two or three. Discard anything that only matches a subset.
-        - Name that repeat as an axis with two poles, not a topic word. "Self-deception" is a topic and is not acceptable. "What a person wants versus what they will admit to wanting" is an axis.
+        - Name that repeat as an axis with two poles, not a topic word. "Self-deception" is a topic and is not acceptable. "What a person wants vs. what they will admit to wanting" is an axis. Write the axis as "X vs. Y", one short sentence at most.
         - Recommend 5 books that sit on the same axis but occupy positions the shelf does not already have, with a secondary match on form and register.
         - Reject any recommendation that connects to only one book on the shelf.
         - Do not recommend any book already on the shelf.
         Output: for each recommended book, the title, the author(s), its position on the axis, and one sentence naming at least two books from the shelf that it connects to.
+        Write the axis, each position and each connection sentence in plain, everyday language that any reader would understand. No literary or academic terms.
         """
     
     // 3. PROPERTIES
@@ -61,7 +62,7 @@ struct RecommendationProvider {
     
     /**
      Generates a list of book recommendations based on a bookshelf.
-     Tries with Gemini first, then if errors occur (eg. rate-limit reached) tries Apple's Foundation Model as a fallback.
+     Sends the shelf to Gemini, then keeps only the books Google Books can find.
      */
     func generate(for shelf: Bookshelf) async throws -> (axis: String, recommendations: [Recommendation]) {
         
@@ -69,21 +70,14 @@ struct RecommendationProvider {
         // Create the prompt based on the bookshelf
         let shelfPrompt = prompt(for: shelf)
         
-        var recommendations: RecommendationData
+        let recommendations: RecommendationData
         
-        // Run gemini first, then apple recommendation
+        // GEMINI: any failure (e.g. rate limit reached) shows the "unavailable" message
         do {
             recommendations = try await geminiRecommendations(prompt: shelfPrompt)
         } catch {
             throw RecommendationError.unavailable
         }
-        
-        // If Gemini fails, then use Foundation model
-//        do {
-//            recommendations = try await appleRecommendations()
-//        } catch {
-//            throw RecommendationError.unavailable
-//        }
         
         // TEMP: raw Gemini result, before Google Books matching
         print("RECOMMENDATIONS:", recommendations)
@@ -101,7 +95,8 @@ struct RecommendationProvider {
             print("TEMP MATCH:", recommended.title, "→", lookup?.title ?? "NO MATCH")
             
             guard let googleBook = lookup,
-                  shelf.books.contains(where: { $0.represents(googleBook) }) == false
+                  shelf.books.contains(where: { $0.represents(googleBook) }) == false,
+                  disliked(in: shelf).contains(where: { $0.represents(googleBook) }) == false
             else { continue }
             
             matched.append(
@@ -146,7 +141,26 @@ struct RecommendationProvider {
             fullPrompt += "\n\nThe reader liked these earlier recommendations. Treat them as part of their taste, but do not recommend them again:\n" + likedList
         }
         
+        // DISLIKED: last in the prompt, since Gemini can drop "do not" rules that come early in a long prompt
+        let dislikedList = disliked(in: shelf)
+            .map { bookLine(for: $0) }
+            .joined(separator: "\n")
+        
+        if dislikedList.isEmpty == false {
+            fullPrompt += "\n\nThe reader disliked these earlier recommendations. Do not recommend them again:\n" + dislikedList
+        }
+        
         return fullPrompt
+    }
+    
+    /**
+     DISLIKED
+     Books from the shelf's earlier recommendations that the user disliked (read before they are replaced).
+     */
+    private func disliked(in shelf: Bookshelf) -> [Book] {
+        shelf.recommendations
+            .filter { $0.swipeState == .dislike }
+            .map { $0.book }
     }
     
     /**
@@ -177,7 +191,7 @@ struct RecommendationProvider {
         
         let jsonSchema = Schema.object(
             properties: [
-                "axis": .string(description: "What every book on the shelf has in common, written as a tension between two opposite poles. Never a single topic word."),
+                "axis": .string(description: "What every book on the shelf has in common, written as 'X vs. Y' in plain everyday words, one short sentence at most. Never a single topic word."),
                 "recommendedBooks": .array(items: book, minItems: 5, maxItems: 5),
             ]
         )
@@ -200,14 +214,6 @@ struct RecommendationProvider {
         }
         
         return try JSONDecoder().decode(RecommendationData.self, from: Data(text.utf8))
-    }
-    
-    /**
-     
-     */
-    private func appleRecommendations() {
-        
-        
     }
     
 }

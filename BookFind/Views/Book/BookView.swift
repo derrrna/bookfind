@@ -12,8 +12,28 @@ import SwiftUI
  */
 struct BookView: View {
     
-    // 1. INPUT
-    var book: Book
+    // 1. INPUT - book or recommendation
+    let book: Book
+    // Nil for a saved book. Set when opened from a recommendation (shows its reasons).
+    let recommendation: Recommendation?
+    
+    /**
+     INIT (BOOK)
+     A saved book from a shelf or the wishlist.
+     */
+    init(book: Book) {
+        self.book = book
+        self.recommendation = nil
+    }
+    
+    /**
+     INIT (RECOMMENDATION)
+     A recommended book. The book comes from the recommendation.
+     */
+    init(recommendation: Recommendation) {
+        self.book = recommendation.book
+        self.recommendation = recommendation
+    }
     
     // 2. ENVIRONMENT
     // User's current text size retrieved through environment
@@ -35,6 +55,11 @@ struct BookView: View {
                 header
                 
                 VStack(alignment: .leading, spacing: 24) {
+                    
+                    // --- RECOMMENDATION REASONS (recommendations only)
+                    if let recommendation {
+                        reasons(for: recommendation)
+                    }
                     
                     // --- BOOK INFORMATION
                     information
@@ -111,26 +136,30 @@ struct BookView: View {
                         .foregroundStyle(Color.brandOnSurface.opacity(0.85))
                 }
                 
-                // --- ADD TO WISHLIST BUTTON
-                Button {
-                    book.wantToBuy.toggle()
-                } label: {
-                    
-                    // FIXED WIDTH
-                    // The "Add to Wishlist" label sits underneath, hidden, so the
-                    // capsule always sizes to that longer label. The visible label
-                    // is drawn on top. Scales with Dynamic Type, no hard-coded width.
-                    ZStack {
-                        wishlistLabel(inWishlist: false)
-                            .hidden()
+                // --- ADD TO WISHLIST BUTTON (only applicable to saved books)
+                
+                if recommendation == nil {
+                    Button {
+                        book.wantToBuy.toggle()
+                    } label: {
                         
-                        wishlistLabel(inWishlist: book.wantToBuy)
+                        // FIXED WIDTH
+                        // The "Add to Wishlist" label sits underneath, hidden, so the
+                        // capsule always sizes to that longer label. The visible label
+                        // is drawn on top. Scales with Dynamic Type, no hard-coded width.
+                        ZStack {
+                            wishlistLabel(inWishlist: false)
+                                .hidden()
+                            
+                            wishlistLabel(inWishlist: book.wantToBuy)
+                        }
                     }
+                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .padding(.top, 8)
                 }
-                .buttonBorderShape(.capsule)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.top, 8)
+
             }
             // Inherited by the title, authors and button label.
             .foregroundStyle(Color.brandOnSurface)
@@ -198,6 +227,38 @@ struct BookView: View {
         }
         // Inherited by the heading and every row.
         .foregroundStyle(Color.brandPrimary)
+    }
+    
+    /**
+     REASONS
+     Why the book was recommended: its place on the shelf's axis and which shelf books it connects to.
+     */
+    private func reasons(for recommendation: Recommendation) -> some View {
+        
+        VStack(alignment: .leading, spacing: 24) {
+            reasonSection("Bookshelf Relation", text: recommendation.axisPosition)
+            reasonSection("Reason for Recommendation", text: recommendation.reasonConnections)
+        }
+    }
+    
+    /**
+     REASON SECTION
+     A heading with one reason under it, same layout as the synopsis. Hidden if the text is missing.
+     */
+    @ViewBuilder
+    private func reasonSection(_ title: String, text: String?) -> some View {
+        
+        if let text, text.isEmpty == false {
+            
+            VStack(alignment: .leading, spacing: 8) {
+                
+                Text(title)
+                    .font(.title2.bold())
+                    .foregroundStyle(Color.brandPrimary)
+                
+                Text(text)
+            }
+        }
     }
     
     /**

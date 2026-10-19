@@ -25,6 +25,10 @@ struct BookshelfView: View {
     @State private var isConfirmingRemove: Bool = false
     @State private var bookToRemove: Book?
     
+    // Adding a recommendation to a full shelf
+    @State private var isShowingShelfFull: Bool = false
+    
+    
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
     
@@ -127,7 +131,7 @@ struct BookshelfView: View {
             // --- RECOMMENDATIONS
             Section {
                 
-                if shelf.recommendations.isEmpty {
+                if filteredDisliked.isEmpty {
                     ContentUnavailableView {
                         Label("No Recommendations", systemImage: "sparkles")
                     } description: {
@@ -136,12 +140,54 @@ struct BookshelfView: View {
                 }
                 else {
                     
-                    Text("Recommendation Axis")
-                    Text(shelf.recommendationAxis)
+                    LabeledContent("Your Shelf's Shared Conflict") {
+                        Text(formattedAxis)
+                    }
                     
-                    ForEach(shelf.recommendations) { recommendation in
+                    ForEach(filteredDisliked) { recommendation in
                         
-                        BookRowView(book: recommendation.book)
+                        HStack(spacing: 12) {
+                            
+                            // --- BOOK ROW
+                            NavigationLink {
+                                BookView(recommendation: recommendation)
+                            } label: {
+                                BookRowView(book: recommendation.book)
+                            }
+                            
+                            // ADD TO BOOKS
+                            Button {
+                                addToShelf(recommendation)
+                            } label: {
+                                Image(systemName: "plus")
+                                    .foregroundStyle(Color.accentColor)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("Add to bookshelf")
+                            .buttonStyle(.borderless)
+                            
+                            // LIKE / UNLIKE (NOT a dislike)
+                            Button {
+                                recommendation.swipeState = recommendation.swipeState == .liked ? .unswiped : .liked
+                            } label: {
+                                Image(systemName: recommendation.swipeState == .liked ? "heart.fill" : "heart")
+                                    .foregroundStyle(Color.accentColor)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel(recommendation.swipeState == .liked ? "Unlike recommendation" : "Like recommendation")
+                            .buttonStyle(.borderless)
+                            
+                            
+                        }
+                        // DISLIKE
+                        .swipeActions(edge: .trailing) {
+                            Button {
+                                dislike(recommendation)
+                            } label: {
+                                Label("Remove", systemImage: "xmark")
+                            }
+                            .tint(Color.red)
+                        }
                         
                     }
                     
@@ -227,6 +273,62 @@ struct BookshelfView: View {
             Text("If the book is not on another shelf or your wishlist, it will also be deleted.")
         }
         
+        // SHELF FULL ALERT
+        .alert("Bookshelf Full", isPresented: $isShowingShelfFull) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("A bookshelf can hold up to 10 books. Remove a book to add this one.")
+        }
+        
+    }
+    
+    /**
+     FILTERED DISLIKED
+     The shelf's recommendations without the disliked ones (liked and unswiped only).
+     */
+    private var filteredDisliked: [Recommendation] {
+        shelf.recommendations.filter { $0.swipeState != .dislike }
+    }
+
+    /**
+     DISLIKE
+     Marks a recommendation as disliked. It stays saved but drops out of filteredDisliked, so the list hides it.
+     */
+    private func dislike(_ recommendation: Recommendation) {
+        recommendation.swipeState = .dislike
+    }
+
+    /**
+     FORMATTED AXIS
+     The shelf's axis with "vs." in bold.
+     */
+    private var formattedAxis: AttributedString {
+        
+        var axis = AttributedString(shelf.recommendationAxis)
+        
+        if let range = axis.range(of: "vs.") {
+            axis[range].inlinePresentationIntent = .stronglyEmphasized
+        }
+        
+        return axis
+    }
+    
+    /**
+     ADD TO SHELF
+     Moves a recommended book onto the shelf and removes it from the recommendations. Shows an alert if the shelf is full.
+     */
+    private func addToShelf(_ recommendation: Recommendation) {
+        
+        // FULL: the proposal caps a shelf at 10 books
+        guard shelf.books.count < 10 else {
+            isShowingShelfFull = true
+            return
+        }
+        
+        shelf.books.append(recommendation.book)
+        
+        // The book stays (it is on the shelf now), only the recommendation goes
+        modelContext.delete(recommendation)
     }
     
     /**
@@ -247,4 +349,5 @@ struct BookshelfView: View {
         
         bookToRemove = nil
     }
+    
 }
