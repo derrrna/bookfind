@@ -12,7 +12,7 @@ import Foundation
  BookshopLocation (one bookshop found by the search).
  */
 struct BookshopLocation: Identifiable, Equatable {
-    
+   
     // INFORMATION
     let title: String
     

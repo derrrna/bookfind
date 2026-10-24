@@ -13,7 +13,7 @@ import SwiftUI
  aspect ratio, so callers size it with .frame(width:) or .containerRelativeFrame.
  */
 struct BookCoverView: View {
-     
+
     // 1. INPUT
     let urlString: String?
     // Width divided by height. Default is a 2:3 book cover.

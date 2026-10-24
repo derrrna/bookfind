@@ -71,26 +71,44 @@ struct RecommendationProvider {
         let shelfPrompt = prompt(for: shelf)
         
         let recommendations: RecommendationData
-        
+
+        // TEMP: timer start for the Gemini call
+        let geminiStart = ContinuousClock.now
+
         // GEMINI: any failure (e.g. rate limit reached) shows the "unavailable" message
         do {
             recommendations = try await geminiRecommendations(prompt: shelfPrompt)
         } catch {
             throw RecommendationError.unavailable
         }
-        
+
+        // TEMP: how long Gemini took
+        print("TEMP TIME GEMINI:", ContinuousClock.now - geminiStart)
+
         // TEMP: raw Gemini result, before Google Books matching
         print("RECOMMENDATIONS:", recommendations)
         
         // GETTING BOOKS FROM GOOGLE BOOKS
         // Each match becomes a Book + Recommendation (not saved yet, the view saves them)
         var matched: [Recommendation] = []
-        
+
+        // TEMP: timer start for the Google Books matching
+        let matchingStart = ContinuousClock.now
+
         for recommended in recommendations.recommendedBooks {
             
             // MATCH: skip books Google can't find, or that are already on the shelf
-            let lookup = try? await bookSearch.requestBook(named: recommended.title, author: recommended.authors.first)
             
+            let lookup: GoogleBookData?
+
+            do {
+                lookup = try await bookSearch.requestBook(named: recommended.title, author: recommended.authors.first)
+            } catch {
+                // TEMP: a failed request, not a missing book
+                print("TEMP LOOKUP ERROR:", recommended.title, "→", error)
+                lookup = nil
+            }
+
             // TEMP: what each lookup returned
             print("TEMP MATCH:", recommended.title, "→", lookup?.title ?? "NO MATCH")
             
@@ -108,7 +126,10 @@ struct RecommendationProvider {
                 )
             )
         }
-        
+
+        // TEMP: how long all the Google Books lookups took
+        print("TEMP TIME GOOGLE BOOKS:", ContinuousClock.now - matchingStart)
+
         // NOTHING MATCHED: nothing to hand back
         guard matched.isEmpty == false else {
             throw RecommendationError.noMatches
@@ -178,6 +199,9 @@ struct RecommendationProvider {
      */
     private func geminiRecommendations(prompt: String) async throws -> RecommendationData {
         
+        
+        print(ContinuousClock.now)
+        
         // SCHEMA: the shape Gemini's JSON must follow.
         // Keys match RecommendationData exactly.
         let book = Schema.object(
@@ -212,6 +236,8 @@ struct RecommendationProvider {
         guard let text = response.text else {
             throw RecommendationError.emptyResponse
         }
+        
+        print(ContinuousClock.now)
         
         return try JSONDecoder().decode(RecommendationData.self, from: Data(text.utf8))
     }
