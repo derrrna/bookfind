@@ -43,8 +43,8 @@ final class Recommendation {
     // BOOKSHELF - The bookshelf the recc belongs to. Many recc -> one bookshelf
     var bookshelf: Bookshelf?
 
-    var axisPosition: String?
-    var reasonConnections: String?
+    // REASON: where it sits on the shelf's axis and which shelf books it links to (one merged field)
+    var reason: String?
     var swipeState: SwipeState
 
     /**
@@ -55,16 +55,14 @@ final class Recommendation {
         createdAt: Date = Date(),
         book: Book,
         bookshelf: Bookshelf? = nil,
-        axisPosition: String? = nil,
-        reasonConnections: String? = nil,
+        reason: String? = nil,
         swipeState: SwipeState
     ) {
         self.id = id
         self.createdAt = createdAt
         self.book = book
         self.bookshelf = bookshelf
-        self.axisPosition = axisPosition
-        self.reasonConnections = reasonConnections
+        self.reason = reason
         self.swipeState = swipeState
     }
 

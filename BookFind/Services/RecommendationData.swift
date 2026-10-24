@@ -27,6 +27,6 @@ struct RecommendationBook: Decodable {
     
     var title: String
     var authors: [String]
-    var axisPosition: String
-    var reasonConnections: String
+    var reason: String
+    var connectedBooks: [String]
 }

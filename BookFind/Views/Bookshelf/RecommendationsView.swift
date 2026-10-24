@@ -114,8 +114,7 @@ struct RecommendationsView: View {
                     .controlSize(.large)
                     
                     // Recommendation reasoning
-                    reasonSection("Bookshelf Relation", text: recommendation.axisPosition)
-                    reasonSection("Reason for Recommendation", text: recommendation.reasonConnections)
+                    reasonSection("Reason for Recommendation", text: recommendation.reason)
                 }
             }
             .multilineTextAlignment(.center)

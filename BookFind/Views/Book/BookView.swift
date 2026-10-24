@@ -236,8 +236,7 @@ struct BookView: View {
     private func reasons(for recommendation: Recommendation) -> some View {
         
         VStack(alignment: .leading, spacing: 24) {
-            reasonSection("Bookshelf Relation", text: recommendation.axisPosition)
-            reasonSection("Reason for Recommendation", text: recommendation.reasonConnections)
+            reasonSection("Reason for Recommendation", text: recommendation.reason)
         }
     }
     
