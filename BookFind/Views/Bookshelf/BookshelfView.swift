@@ -37,6 +37,125 @@ struct BookshelfView: View {
         
         List {
             
+            // --- RECOMMENDATIONS
+            Section {
+                
+                if filteredDisliked.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Recommendations", systemImage: "sparkles")
+                    } description: {
+                        Text("Generated recommendations will appear here.")
+                    }
+                }
+                else {
+                    
+                    LabeledContent("Your Shelf's Shared Conflict") {
+                        Text(formattedAxis)
+                    }
+                    // CARD: own rounded box per row, less rounded than the system default
+                    .listRowBackground(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color(.systemBackground))
+                            .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+                    )
+                    .listRowSeparator(.hidden)
+                    
+                    ForEach(filteredDisliked) { recommendation in
+                        
+                        VStack(spacing: 12) {
+                            
+                            // --- BOOK ROW
+                            NavigationLink {
+                                BookView(recommendation: recommendation)
+                            } label: {
+                                BookRowView(book: recommendation.book)
+                            }
+                            
+                            HStack {
+                                // ADD TO BOOKS
+                                Button {
+                                    addToShelf(recommendation)
+                                } label: {
+                                    Image(systemName: "plus")
+                                        .foregroundStyle(Color.accentColor)
+                                    Text("Add to Shelf")
+                                }
+                                .accessibilityLabel("Add to bookshelf")
+                                // circle so it reads as a button at large text sizes (TA feedback)
+                                .buttonStyle(.bordered)
+                                .buttonBorderShape(.capsule)
+                                
+                                // LIKE / UNLIKE (NOT a dislike)
+                                Button {
+                                    recommendation.swipeState = recommendation.swipeState == .liked ? .unswiped : .liked
+                                } label: {
+                                    Image(systemName: recommendation.swipeState == .liked ? "heart.fill" : "heart")
+                                        .foregroundStyle(Color.accentColor)
+                                    Text("Like")
+                                }
+                                .accessibilityLabel(recommendation.swipeState == .liked ? "Unlike recommendation" : "Like recommendation")
+                                // circle so it reads as a button at large text sizes (TA feedback)
+                                .buttonStyle(.bordered)
+                                .buttonBorderShape(.capsule)
+                            }
+                            
+                        }
+                        // DISLIKE
+                        // CARD: own rounded box per row, less rounded than the system default
+                        .listRowBackground(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color(.systemBackground))
+                                .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+                        )
+                        .listRowSeparator(.hidden)
+                        .swipeActions(edge: .trailing) {
+                            Button {
+                                dislike(recommendation)
+                            } label: {
+                                Label("Remove", systemImage: "xmark")
+                            }
+                            .tint(Color.red)
+                        }
+                        
+                    }
+                    
+                }
+
+            } header: {
+                
+                VStack {
+                    
+                    Text("Shelf Recommendations")
+                        .foregroundStyle(Color.brandPrimary)
+                        .font(.title2)
+                        .fontWeight(.bold)
+                    
+//                    Text("These books are recommended based on your shelf's books.")
+//                        .font(.caption)
+                    
+//                    Spacer()
+                    
+                    // --- GENERATE RECOMMENDATIONS BUTTON
+                    NavigationLink {
+                        RecommendationsView(shelf: shelf)
+                    } label: {
+                        // text first, symbol after, in one line
+                        Text("Generate \(Image(systemName: "sparkles"))")
+                    }
+                    .accessibilityLabel("Generate recommendations")
+                    .buttonBorderShape(.roundedRectangle)
+                    .buttonStyle(.borderedProminent)
+                }
+                // header lines up with the card edges instead of the text inside the rows
+                .listRowInsets(.horizontal, 0)
+                // VERTICAL: gap between the header and the card below it
+                .padding(.bottom, ListLayout.headerToListSpacing)
+            }
+            .headerProminence(.increased)
+            // HORIZONTAL: how far the card and header sit from the screen edges
+            .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
+            
+            
             // --- BOOKS
             Section {
                 
@@ -60,14 +179,22 @@ struct BookshelfView: View {
                             } label: {
                                 Image(systemName: book.wantToBuy ? "star.fill" : "star")
                                     .foregroundStyle(Color.accentColor)
-                                    .frame(width: 44, height: 44)
                             }
                             .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
-                            .buttonStyle(.borderless)
+                            // circle so it reads as a button at large text sizes (TA feedback)
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.circle)
                         }
                     
                         // removing book (opens the alert, nothing is removed yet)
                         // A plain swipe button, not onDelete, so the row is not removed before the user confirms.
+                        // CARD: own rounded box per row, less rounded than the system default
+                        .listRowBackground(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color(.systemBackground))
+                                .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+                        )
+                        .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing) {
                             Button {
                                 bookToRemove = book
@@ -117,103 +244,12 @@ struct BookshelfView: View {
             .headerProminence(.increased)
             // HORIZONTAL: how far the card and header sit from the screen edges
             .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
-            
-            // --- RECOMMENDATIONS
-            Section {
-                
-                if filteredDisliked.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Recommendations", systemImage: "sparkles")
-                    } description: {
-                        Text("Generated recommendations will appear here.")
-                    }
-                }
-                else {
-                    
-                    LabeledContent("Your Shelf's Shared Conflict") {
-                        Text(formattedAxis)
-                    }
-                    
-                    ForEach(filteredDisliked) { recommendation in
-                        
-                        HStack(spacing: 12) {
-                            
-                            // --- BOOK ROW
-                            NavigationLink {
-                                BookView(recommendation: recommendation)
-                            } label: {
-                                BookRowView(book: recommendation.book)
-                            }
-                            
-                            // ADD TO BOOKS
-                            Button {
-                                addToShelf(recommendation)
-                            } label: {
-                                Image(systemName: "plus")
-                                    .foregroundStyle(Color.accentColor)
-                                    .frame(width: 44, height: 44)
-                            }
-                            .accessibilityLabel("Add to bookshelf")
-                            .buttonStyle(.borderless)
-                            
-                            // LIKE / UNLIKE (NOT a dislike)
-                            Button {
-                                recommendation.swipeState = recommendation.swipeState == .liked ? .unswiped : .liked
-                            } label: {
-                                Image(systemName: recommendation.swipeState == .liked ? "heart.fill" : "heart")
-                                    .foregroundStyle(Color.accentColor)
-                                    .frame(width: 44, height: 44)
-                            }
-                            .accessibilityLabel(recommendation.swipeState == .liked ? "Unlike recommendation" : "Like recommendation")
-                            .buttonStyle(.borderless)
-                            
-                            
-                        }
-                        // DISLIKE
-                        .swipeActions(edge: .trailing) {
-                            Button {
-                                dislike(recommendation)
-                            } label: {
-                                Label("Remove", systemImage: "xmark")
-                            }
-                            .tint(Color.red)
-                        }
-                        
-                    }
-                    
-                }
 
-            } header: {
-                
-                HStack {
-                    
-                    Text("Recommendations")
-                        .foregroundStyle(Color.brandPrimary)
-                    
-                    Spacer()
-                    
-                    // --- GENERATE RECOMMENDATIONS BUTTON
-                    NavigationLink {
-                        RecommendationsView(shelf: shelf)
-                    } label: {
-                        // text first, symbol after, in one line
-                        Text("Generate \(Image(systemName: "sparkles"))")
-                    }
-                    .accessibilityLabel("Generate recommendations")
-                    .buttonBorderShape(.capsule)
-                    .buttonStyle(.borderedProminent)
-                }
-                // header lines up with the card edges instead of the text inside the rows
-                .listRowInsets(.horizontal, 0)
-                // VERTICAL: gap between the header and the card below it
-                .padding(.bottom, ListLayout.headerToListSpacing)
-            }
-            .headerProminence(.increased)
-            // HORIZONTAL: how far the card and header sit from the screen edges
-            .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             
         }
         .listSectionSeparator(.hidden)
+        // gap between rows, so each row reads as its own card
+        .listRowSpacing(12)
         
         // VERTICAL: gap above the first section
         .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)

@@ -41,6 +41,7 @@ struct BookshelfEditorView: View {
                     .textInputAutocapitalization(.words)
             }
         }
+        .background(Color.brandBackground)
         
         // fills the field with the shelf's current name when editing (stays empty when creating)
         .onAppear {
