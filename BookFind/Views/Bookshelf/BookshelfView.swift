@@ -49,13 +49,19 @@ struct BookshelfView: View {
                 }
                 else {
                     
-                    LabeledContent("Your Shelf's Shared Conflict") {
+                    LabeledContent {
                         Text(formattedAxis)
+                            .font(.callout)
+
+                    } label: {
+                        Text("Your Shelf's Shared Conflict")
+                            .foregroundStyle(.brandPrimary)
+                            .font(.headline)
                     }
-                    // CARD: own rounded box per row, less rounded than the system default
+
                     .listRowBackground(
                         RoundedRectangle(cornerRadius: 12)
-                            .fill(Color(.systemBackground))
+                            .fill(Color.brandBackground)
                             .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
                     )
                     .listRowSeparator(.hidden)
@@ -64,49 +70,52 @@ struct BookshelfView: View {
                         
                         VStack(spacing: 12) {
                             
-                            // --- BOOK ROW
-                            NavigationLink {
-                                BookView(recommendation: recommendation)
-                            } label: {
-                                BookRowView(book: recommendation.book)
-                            }
-                            
-                            HStack {
-                                // ADD TO BOOKS
-                                Button {
-                                    addToShelf(recommendation)
+                            HStack(spacing: 12) {
+                                
+                                // --- BOOK ROW
+                                NavigationLink {
+                                    BookView(recommendation: recommendation)
                                 } label: {
-                                    Image(systemName: "plus")
-                                        .foregroundStyle(Color.accentColor)
-                                    Text("Add to Shelf")
+                                    BookRowView(book: recommendation.book)
                                 }
-                                .accessibilityLabel("Add to bookshelf")
-                                // circle so it reads as a button at large text sizes (TA feedback)
-                                .buttonStyle(.bordered)
-                                .buttonBorderShape(.capsule)
                                 
                                 // LIKE / UNLIKE (NOT a dislike)
                                 Button {
                                     recommendation.swipeState = recommendation.swipeState == .liked ? .unswiped : .liked
                                 } label: {
                                     Image(systemName: recommendation.swipeState == .liked ? "heart.fill" : "heart")
-                                        .foregroundStyle(Color.accentColor)
-                                    Text("Like")
+                                        .foregroundStyle(.white)
                                 }
                                 .accessibilityLabel(recommendation.swipeState == .liked ? "Unlike recommendation" : "Like recommendation")
-                                // circle so it reads as a button at large text sizes (TA feedback)
-                                .buttonStyle(.bordered)
-                                .buttonBorderShape(.capsule)
+                                .buttonStyle(.borderedProminent)
+                                .buttonBorderShape(.circle)
+                                
                             }
                             
+                            // ADD TO BOOKS
+                            Button {
+                                addToShelf(recommendation)
+                            } label: {
+                                HStack {
+                                    Image(systemName: "plus")
+                                    Text("Add to Shelf")
+                                }
+                                .foregroundStyle(.white)
+                                // FULL WIDTH: stretches the capsule across the card
+                                .frame(maxWidth: .infinity)
+                            }
+                            .accessibilityLabel("Add to bookshelf")
+                            .buttonStyle(.borderedProminent)
+                            .buttonBorderShape(.roundedRectangle)
                         }
+                        // CARD: padding moved inside the card, since the row insets are zero
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background { cardBackground(Color(.systemBackground)) }
+                        // SHADOW ROOM: small inset so the row doesn't clip the card's shadow
+                        .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 10, trailing: 6))
+                        .listRowBackground(Color.clear)
                         // DISLIKE
-                        // CARD: own rounded box per row, less rounded than the system default
-                        .listRowBackground(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Color(.systemBackground))
-                                .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
-                        )
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing) {
                             Button {
@@ -123,26 +132,23 @@ struct BookshelfView: View {
 
             } header: {
                 
-                VStack {
+                HStack {
                     
-                    Text("Shelf Recommendations")
+                    Text("Recommendations")
                         .foregroundStyle(Color.brandPrimary)
                         .font(.title2)
                         .fontWeight(.bold)
                     
-//                    Text("These books are recommended based on your shelf's books.")
-//                        .font(.caption)
-                    
-//                    Spacer()
+                    Spacer()
                     
                     // --- GENERATE RECOMMENDATIONS BUTTON
                     NavigationLink {
                         RecommendationsView(shelf: shelf)
                     } label: {
                         // text first, symbol after, in one line
-                        Text("Generate \(Image(systemName: "sparkles"))")
+                        Text("Find \(Image(systemName: "magnifyingglass"))")
                     }
-                    .accessibilityLabel("Generate recommendations")
+                    .accessibilityLabel("Find recommendations")
                     .buttonBorderShape(.roundedRectangle)
                     .buttonStyle(.borderedProminent)
                 }
@@ -178,22 +184,20 @@ struct BookshelfView: View {
                                 book.wantToBuy.toggle()
                             } label: {
                                 Image(systemName: book.wantToBuy ? "star.fill" : "star")
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(Color(.systemBackground))
                             }
                             .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
-                            // circle so it reads as a button at large text sizes (TA feedback)
-                            .buttonStyle(.bordered)
+                            .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.circle)
                         }
-                    
-                        // removing book (opens the alert, nothing is removed yet)
-                        // A plain swipe button, not onDelete, so the row is not removed before the user confirms.
-                        // CARD: own rounded box per row, less rounded than the system default
-                        .listRowBackground(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Color(.systemBackground))
-                                .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
-                        )
+                
+                        // CARD: padding moved inside the card, since the row insets are zero
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background { cardBackground(Color(.systemBackground)) }
+                        // SHADOW ROOM: small inset so the row doesn't clip the card's shadow
+                        .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 10, trailing: 6))
+                        .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing) {
                             Button {
@@ -220,7 +224,7 @@ struct BookshelfView: View {
                 
                 HStack {
                     
-                    Text("Books")
+                    Text("Bookshelf")
                         .foregroundStyle(Color.brandPrimary)
                     
                     Spacer()
@@ -233,7 +237,7 @@ struct BookshelfView: View {
                         Text("Add \(Image(systemName: "plus"))")
                     }
                     .accessibilityLabel("Add books")
-                    .buttonBorderShape(.capsule)
+                    .buttonBorderShape(.roundedRectangle)
                     .buttonStyle(.borderedProminent)
                 }
                 // header lines up with the card edges instead of the text inside the rows
@@ -255,7 +259,7 @@ struct BookshelfView: View {
         .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
         
         // BACKGROUND
-        .background(Color.brandBackground)
+        .background(Color(.systemBackground))
         .scrollContentBackground(.hidden)
         
         // TITLES
@@ -307,6 +311,19 @@ struct BookshelfView: View {
             Text("A bookshelf can hold up to 10 books. Remove a book to add this one.")
         }
         
+    }
+    
+    /**
+     CARD BACKGROUND
+     Rounded card with a drop shadow. Corners follow the row's shape, never tighter than 12.
+     */
+    private func cardBackground(_ fill: Color) -> some View {
+        
+        let shape = ConcentricRectangle(corners: .concentric(minimum: 12), isUniform: true)
+        
+        return shape
+            .fill(fill)
+            .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
     }
     
     /**

@@ -45,6 +45,7 @@ struct BookRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(book.title.capitalized)
                     .font(.headline)
+                    .foregroundStyle(Color.brandPrimary)
                 
                 if let authors = book.authors, authors.isEmpty == false {
                     Text("By \(authors.joined(separator: ", ").capitalized)")

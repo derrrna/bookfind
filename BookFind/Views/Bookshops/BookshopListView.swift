@@ -32,67 +32,106 @@ struct BookshopListView: View {
     @State private var locationProvider = LocationProvider()
     private let searchService = BookshopSearch()
     
-    // 2. VIEW
+    // List panel: where the title ends on screen, so the white panel starts under it
+    @State private var titleBottom: CGFloat = 0
+    
+    // 2. ENVIRONMENT
+    @Environment(\.colorScheme) private var colorScheme
+    
+    // 3. VIEW
     var body: some View {
         
         NavigationSplitView {
             
-            VStack(spacing: 0) {
+            // --- LIST OF BOOKSHOPS
+            List(selection: $selectedLocationID) {
                 
-                // --- HEADER
-                BrandHeader(title: "Bookshops", subtitle: "Near Your Location")
-                    // drawn above the list so the shadow is not covered
-                    .zIndex(1)
+                // --- TITLE
+                Section {
+                    VStack(spacing: 4) {
+                        Text("Bookshops")
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(Color.brandOnSurface)
+                        
+                        Text("Near Your Location")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.brandOnSurface.opacity(0.9))
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    // gap between the title and the white panel
+                    .padding(.bottom, 16)
+                    // TITLE BOTTOM: measured in the list's own space, so it already moves with the scroll
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.frame(in: .named("panelList")).maxY
+                    } action: { newBottom in
+                        titleBottom = newBottom
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
                 
-                // --- LIST OF BOOKSHOPS
-                List(selection: $selectedLocationID) {
+                Section {
                     
-                    Section {
-                        
-                        ForEach(locations) { location in
-                            BookshopRow(location: location)
-                        }
-                        
-                    } footer: {
-                        
-                        // --- LAST REFRESHED
-                        // Tells the user the distances are from this time, hinting they can refresh
-                        if let lastRefreshed, locations.isEmpty == false {
-                            Text("Updated \(Self.refreshTimeFormatter.string(from: lastRefreshed)) (Pull down to refresh)")
-                                .foregroundStyle(Color.brandSecondaryText)
-                        }
+                    ForEach(locations) { location in
+                        BookshopRow(location: location)
                     }
-                    .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
-                }
-                .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
-                .listStyle(.insetGrouped)
-                .scrollContentBackground(.hidden)
-                .background(Color.brandBackground)
-                
-                // animation when the shops change after a refresh
-                .animation(.default, value: locations.map(\.id))
-                
-                // PULL TO REFRESH: drag the list down to search again
-                .refreshable {
-                    await findBookshops()
-                }
-                
-                // IF NO LOCATIONS: spinner while searching, otherwise the empty message
-                .overlay {
-                    if locations.isEmpty {
-                        if isSearching {
-                            ProgressView("Finding nearby bookshops…")
-                        } else {
-                            ContentUnavailableView(
-                                "No Locations",
-                                systemImage: "mappin.slash",
-                                description: Text("Please enable location-use in Settings.")
-                            )
-                        }
+                    
+                } footer: {
+                    
+                    // --- LAST REFRESHED
+                    // Tells the user the distances are from this time, hinting they can refresh
+                    if let lastRefreshed, locations.isEmpty == false {
+                        Text("Updated \(Self.refreshTimeFormatter.string(from: lastRefreshed)) (Pull down to refresh)")
+                            .foregroundStyle(Color.brandSecondaryText)
                     }
                 }
-
+                .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            
+            // LIST PANEL
+            // White sheet with rounded top corners that starts under the title and scrolls with it.
+            .background(alignment: .top) {
+                UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
+                    // Light: white sheet with a shadow. Dark: same colour as the screen, no shadow.
+                    .fill(colorScheme == .dark ? Color.brandBackground : Color(.systemBackground))
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.1), radius: 8, y: -2)
+                    .padding(.top, max(titleBottom + 12, 0))
+                    .ignoresSafeArea(edges: [.top, .bottom])
+            }
+            .coordinateSpace(.named("panelList"))
+            
+            // animation when the shops change after a refresh
+            .animation(.default, value: locations.map(\.id))
+            
+            // PULL TO REFRESH: drag the list down to search again
+            .refreshable {
+                await findBookshops()
+            }
+            
+            // IF NO LOCATIONS: spinner while searching, otherwise the empty message
+            .overlay {
+                if locations.isEmpty {
+                    if isSearching {
+                        ProgressView("Finding nearby bookshops…")
+                    } else {
+                        ContentUnavailableView(
+                            "No Locations",
+                            systemImage: "mappin.slash",
+                            description: Text("Please enable location-use in Settings.")
+                        )
+                    }
+                }
+            }
+            
+            // BACKGROUND
+            // Dark red behind the title in light mode, plain background in dark mode (same as MyBookshelvesView).
+            .background(
+                (colorScheme == .dark ? Color.brandBackground : Color.brandSurface)
+                    .ignoresSafeArea()
+            )
             
         // --- MAP VIEW
         } detail: {

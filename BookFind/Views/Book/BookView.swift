@@ -38,6 +38,8 @@ struct BookView: View {
     // 2. ENVIRONMENT
     // User's current text size retrieved through environment
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // Light or dark mode, for the panel colour and shadow
+    @Environment(\.colorScheme) private var colorScheme
     
     // 3. DYNAMIC TYPE
     // Book cover and info icons resize with the preferred text size.
@@ -81,14 +83,26 @@ struct BookView: View {
                 .padding(.top, 24)
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.brandBackground, ignoresSafeAreaEdges: .horizontal)
+                // PANEL: rounded top corners, same as the MyBookshelvesView list panel
+                // Light: white sheet with a shadow. Dark: same colour as the screen, no shadow.
+                .background(alignment: .top) {
+                    UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
+                        .fill(panelColour)
+                        .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.1), radius: 8, y: -2)
+                        // TOP SHADOW ONLY: cuts the shadow off at the panel's bottom edge, so there's no line at the end
+                        .mask(alignment: .top) {
+                            Rectangle()
+                                .padding(.top, -20)
+                        }
+                        .ignoresSafeArea(edges: .horizontal)
+                }
             }
         }
         
         .background(
             VStack(spacing: 0) {
                 Color.brandSurface
-                Color.brandBackground
+                panelColour
             }
             .ignoresSafeArea()
         )
@@ -100,6 +114,14 @@ struct BookView: View {
         
         // HIDE THE TAB BAR ON THIS PAGE
         .toolbar(.hidden, for: .tabBar)
+    }
+    
+    /**
+     PANEL COLOUR
+     White in light mode, the screen background in dark mode.
+     */
+    private var panelColour: Color {
+        colorScheme == .dark ? Color.brandBackground : Color(.systemBackground)
     }
     
     /**
@@ -142,18 +164,12 @@ struct BookView: View {
                     Button {
                         book.wantToBuy.toggle()
                     } label: {
-                        
-                        // FIXED WIDTH
-                        // The "Add to Wishlist" label sits underneath, hidden, so the
-                        // capsule always sizes to that longer label. The visible label
-                        // is drawn on top. Scales with Dynamic Type, no hard-coded width.
-                        ZStack {
-                            wishlistLabel(inWishlist: false)
-                                .hidden()
-                            
-                            wishlistLabel(inWishlist: book.wantToBuy)
-                        }
+                        // only the star changes, the text is always "Wishlist"
+                        Label("Wishlist", systemImage: book.wantToBuy ? "star.fill" : "star")
+                            .fontWeight(.semibold)
                     }
+                    // VoiceOver can't see the star, so it hears the state instead
+                    .accessibilityValue(book.wantToBuy ? "In wishlist" : "Not in wishlist")
                     .buttonBorderShape(.capsule)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
@@ -169,7 +185,12 @@ struct BookView: View {
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 32)
-        .background(Color.brandSurface, ignoresSafeAreaEdges: .horizontal)
+        // RED BEHIND CORNERS: runs 24pt under the panel so its rounded corners show red, not the screen background
+        .background(alignment: .top) {
+            Color.brandSurface
+                .padding(.bottom, -24)
+                .ignoresSafeArea(edges: .horizontal)
+        }
     }
     
     /**
@@ -197,9 +218,6 @@ struct BookView: View {
         
         return VStack(alignment: .leading, spacing: 12) {
             
-            Text("Information")
-                .font(.title2.bold())
-            
             ForEach(rows, id: \.label) { row in
                 
                 layout {
@@ -225,7 +243,14 @@ struct BookView: View {
                 .padding(.vertical, 6)
             }
         }
-        // Inherited by the heading and every row.
+        .padding(16)
+        // CARD: white rounded box with a soft drop shadow
+        .background {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(.systemBackground))
+                .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
+        }
+        // Inherited by every row.
         .foregroundStyle(Color.brandPrimary)
     }
     
@@ -258,18 +283,5 @@ struct BookView: View {
                 Text(text)
             }
         }
-    }
-    
-    /**
-     WISHLIST LABEL
-     Star and text for the wishlist button, in or out of the wishlist.
-     */
-    private func wishlistLabel(inWishlist: Bool) -> some View {
-        
-        Label(
-            inWishlist ? "In Wishlist" : "Add to Wishlist",
-            systemImage: inWishlist ? "star.fill" : "star"
-        )
-        .fontWeight(.semibold)
     }
 }
