@@ -21,7 +21,7 @@ struct BookCoverView: View {
     var cornerRadius: CGFloat = 4
     var fillsFrame: Bool = true
     
-    // 2. VIEW 
+    // 2. VIEW
     var body: some View {
         
         // --- BACKGROUND SHAPE

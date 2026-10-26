@@ -47,7 +47,7 @@ struct BookRowView: View {
                     .font(.headline)
                 
                 if let authors = book.authors, authors.isEmpty == false {
-                    Text(authors.joined(separator: ", ").capitalized)
+                    Text("By \(authors.joined(separator: ", ").capitalized)")
                         .font(.subheadline)
                         .foregroundStyle(Color.brandSecondaryText)
                 }

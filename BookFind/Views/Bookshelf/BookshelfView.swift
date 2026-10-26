@@ -37,16 +37,6 @@ struct BookshelfView: View {
         
         List {
             
-            // --- NAME
-            Section {
-                Text(shelf.name)
-                    .font(.largeTitle.bold())
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .foregroundStyle(Color.brandPrimary)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
-            
             // --- BOOKS
             Section {
                 
@@ -234,7 +224,7 @@ struct BookshelfView: View {
         
         // TITLES
         .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle("View Bookshelf")
+        .navigationTitle(shelf.name)
         
         // --- TOOLBAR
         .toolbar {
@@ -245,6 +235,7 @@ struct BookshelfView: View {
                     isEditingShelf = true
                 } label: {
                     Image(systemName: "square.and.pencil")
+                        .foregroundStyle(.white)
                 }
                 .buttonBorderShape(.circle)
                 .buttonStyle(.borderedProminent)

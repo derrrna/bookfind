@@ -16,31 +16,25 @@ enum NavigationBarTheme {
     static func apply() {
         let appearance = UINavigationBarAppearance()
 
-        // Solid brand band behind the navigation bar in light mode.
-        // No background in dark mode (TA feedback). A dynamic colour is used
-        // so the bar updates on its own when the appearance changes.
-        let brandSurface = UIColor(named: "BrandSurface") ?? .clear
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark ? .clear : brandSurface
-        }
-        appearance.shadowColor = .clear
+        // Transparent bar, each screen paints its own background behind it.
+        appearance.configureWithTransparentBackground()
 
-        let onSurface = UIColor(named: "BrandOnSurface") ?? .white
+        // Brand primary titles: dark red in light mode, cream in dark mode, readable on the clear bar.
+        let brandPrimary = UIColor(named: "BrandPrimary") ?? .label
 
         // LARGE TITLE
         appearance.largeTitleTextAttributes = [
-            .foregroundColor: onSurface
+            .foregroundColor: brandPrimary
         ]
 
         // TITLES
         appearance.titleTextAttributes = [
-            .foregroundColor: onSurface
+            .foregroundColor: brandPrimary
         ]
 
         // SUBTITLES
         appearance.subtitleTextAttributes = [
-            .foregroundColor: onSurface,
+            .foregroundColor: brandPrimary,
             .font: UIFont.systemFont(ofSize: 18)
         ]
 

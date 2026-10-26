@@ -12,7 +12,12 @@ struct BrandHeader: View {
     
     // 1. INPUT
     let title: String
+    // TITLE PREFIX: regular-weight words before the bold title ("Your" Bookshelves)
+    var titlePrefix: String? = nil
     var subtitle: String? = nil
+    var isCentered: Bool = false
+    var showsShadow: Bool = true
+    var bottomPadding: CGFloat = 20
     
     // 2. ENVIRONMENT
     @Environment(\.colorScheme) private var colorScheme
@@ -20,12 +25,13 @@ struct BrandHeader: View {
     // 3. VIEW
     var body: some View {
         
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: isCentered ? .center : .leading, spacing: 2) {
             
             // --- TITLE
-            Text(title)
-                .font(.largeTitle.bold())
+            titleText
+                .font(.largeTitle)
                 .foregroundStyle(Color.brandOnSurface)
+                .multilineTextAlignment(isCentered ? .center : .leading)
             
             // --- SUBTITLE
             if let subtitle {
@@ -38,16 +44,16 @@ struct BrandHeader: View {
         // Without this the list below compresses the header and the subtitle
         // truncates to one line instead of wrapping.
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: isCentered ? .center : .leading)
         .padding(.horizontal, 24)
         .padding(.top, 16)
-        .padding(.bottom, 20)
+        .padding(.bottom, bottomPadding)
         
         // HEADER BACKGROUND
         .background(
             // No background for dark mode
             (colorScheme == .dark ? Color.clear : Color.brandSurface)
-                .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
+                .shadow(color: .black.opacity(showsShadow ? 0.35 : 0), radius: 6, y: 3)
                 .ignoresSafeArea(edges: [.top, .horizontal])
         )
         
@@ -61,5 +67,16 @@ struct BrandHeader: View {
                     .ignoresSafeArea(edges: .horizontal)
             }
         }
+    }
+    
+    /**
+     TITLE TEXT
+     Bold title, with the optional prefix in regular weight in front of it.
+     */
+    private var titleText: Text {
+        if let titlePrefix {
+            return Text("\(titlePrefix) \(Text(title).bold())")
+        }
+        return Text(title).bold()
     }
 }
