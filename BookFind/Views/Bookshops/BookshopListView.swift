@@ -32,9 +32,6 @@ struct BookshopListView: View {
     @State private var locationProvider = LocationProvider()
     private let searchService = BookshopSearch()
     
-    // List panel: where the title ends on screen, so the white panel starts under it
-    @State private var titleBottom: CGFloat = 0
-    
     // 2. ENVIRONMENT
     @Environment(\.colorScheme) private var colorScheme
     
@@ -46,62 +43,37 @@ struct BookshopListView: View {
             // --- LIST OF BOOKSHOPS
             List(selection: $selectedLocationID) {
                 
-                // --- TITLE
-                Section {
-                    VStack(spacing: 4) {
-                        Text("Bookshops")
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(Color.brandOnSurface)
-                        
-                        Text("Near Your Location")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.brandOnSurface.opacity(0.9))
-                    }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    // gap between the title and the white panel
-                    .padding(.bottom, 16)
-                    // TITLE BOTTOM: measured in the list's own space, so it already moves with the scroll
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.frame(in: .named("panelList")).maxY
-                    } action: { newBottom in
-                        titleBottom = newBottom
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                }
-                
                 Section {
                     
                     ForEach(locations) { location in
                         BookshopRow(location: location)
+                            // CARD: shared list card style from AppTheme (same as the BookshelfView books)
+                            .listCard()
                     }
                     
-                } footer: {
+                } header: {
                     
-                    // --- LAST REFRESHED
+                    // --- LAST REFRESHED (right side of the header)
                     // Tells the user the distances are from this time, hinting they can refresh
                     if let lastRefreshed, locations.isEmpty == false {
                         Text("Updated \(Self.refreshTimeFormatter.string(from: lastRefreshed)) (Pull down to refresh)")
                             .foregroundStyle(Color.brandSecondaryText)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            // keeps the normal capitalisation (grouped list headers default to uppercase)
+                            .textCase(nil)
+                            // lines up with the card edges
+                            .listRowInsets(.horizontal, 6)
                     }
                 }
                 .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             }
             .listStyle(.insetGrouped)
+            .listSectionSeparator(.hidden)
+            // VERTICAL: gap above the first section (same as BookshelfView)
+            .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
+            // gap between rows, so each row reads as its own card (same as BookshelfView)
+            .listRowSpacing(12)
             .scrollContentBackground(.hidden)
-            
-            // LIST PANEL
-            // White sheet with rounded top corners that starts under the title and scrolls with it.
-            .background(alignment: .top) {
-                UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
-                    // Light: white sheet with a shadow. Dark: same colour as the screen, no shadow.
-                    .fill(colorScheme == .dark ? Color.brandBackground : Color(.systemBackground))
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.1), radius: 8, y: -2)
-                    .padding(.top, max(titleBottom + 12, 0))
-                    .ignoresSafeArea(edges: [.top, .bottom])
-            }
-            .coordinateSpace(.named("panelList"))
             
             // animation when the shops change after a refresh
             .animation(.default, value: locations.map(\.id))
@@ -126,12 +98,8 @@ struct BookshopListView: View {
                 }
             }
             
-            // BACKGROUND
-            // Dark red behind the title in light mode, plain background in dark mode (same as MyBookshelvesView).
-            .background(
-                (colorScheme == .dark ? Color.brandBackground : Color.brandSurface)
-                    .ignoresSafeArea()
-            )
+            // TITLE, PANEL AND BACKGROUND: shared layout from AppTheme (same as MyBookshelvesView)
+            .brandListScreen(title: Text("Bookshops").bold())
             
         // --- MAP VIEW
         } detail: {
@@ -219,19 +187,11 @@ private struct BookshopRow: View {
     // INPUT
     let location: BookshopLocation
     
-    // ENVIRONMENT
-    //DYNAMIC TYPING
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
     var body: some View {
         
         //DYNAMIC TYPING
-        // Distance drops below the shop name at accessibility sizes.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 4))
-        
-        return layout {
+        // Name and "View in Map" stay side by side at every text size; the name wraps instead.
+        HStack(spacing: 4) {
             
             Label {
                 

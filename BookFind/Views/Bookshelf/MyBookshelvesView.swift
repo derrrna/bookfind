@@ -39,6 +39,7 @@ struct MyBookshelvesView: View {
     
     // Filter & Sort
     @State private var searchText: String = ""
+    @State private var isSearchPresented: Bool = false
     @State private var sortOption: SortOptions = .date
     
     // Creating shelf
@@ -47,136 +48,90 @@ struct MyBookshelvesView: View {
     // Deleting shelf
     @State private var isConfirmingDelete: Bool = false
     @State private var shelfToDelete: Bookshelf?
-    
-    // List panel: where the title ends on screen, so the white panel starts under it
-    @State private var titleBottom: CGFloat = 0
-    
+
     // 2. DATABASE
     // Bookshelves query
     @Query private var shelves: [Bookshelf]
-    
+
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     // 4. VIEW
     var body: some View {
         
-        VStack(alignment: .leading, spacing: 0) {
+        List {
+                
+            // --- FILTER FOR SORTING
+            Picker("Sort", selection: $sortOption) {
+                ForEach(SortOptions.allCases) { option in
+                    Text(option.title)
+                        .tag(option)
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .labelsHidden()
+            .listRowBackground(Color.clear)
+            // LANDSCAPE: less space above the picker
+            .listRowInsets(.init(top: verticalSizeClass == .compact ? 4 : 16, leading: 24, bottom: verticalSizeClass == .compact ? 4 : 8, trailing: 24))
+            .listRowSeparator(.hidden)
+            .pickerStyle(.menu)
+            .tint(Color.accentColor)
         
-            List {
-            
-                // --- TITLE
-                Section {
-                    VStack(spacing: 4) {
-                        Text("Your \(Text("Bookshelves").bold())")
-                            .font(.largeTitle)
-                            .foregroundStyle(Color.brandOnSurface)
-                        
-                        // inflect makes the noun match the count (1 Bookshelf, 2 Bookshelves)
-                        Text("^[\(shelves.count) Total Bookshelf](inflect: true)")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.brandOnSurface.opacity(0.9))
-                    }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    // gap between the title and the white panel
-                    .padding(.bottom, 16)
-                    // TITLE BOTTOM: measured in the list's own space, so it already moves with the scroll
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.frame(in: .named("shelfList")).maxY
-                    } action: { newBottom in
-                        titleBottom = newBottom
+            // --- ACTUAL BOOKSHELVES
+            Section {
+                ForEach(filteredShelves) { shelf in
+                
+                    NavigationLink {
+                        BookshelfView(shelf: shelf)
+                    } label: {
+                        BookshelfCard(shelf: shelf)
                     }
                     .listRowBackground(Color.clear)
+                    .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
                     .listRowSeparator(.hidden)
-                }
-                    
-                // --- FILTER FOR SORTING
-                Picker("Sort", selection: $sortOption) {
-                    ForEach(SortOptions.allCases) { option in
-                        Text(option.title)
-                            .tag(option)
-                            .foregroundStyle(Color.accentColor)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .labelsHidden()
-                .listRowBackground(Color.clear)
-                .listRowInsets(.init(top: 16, leading: 24, bottom: 8, trailing: 24))
-                .listRowSeparator(.hidden)
-                .pickerStyle(.menu)
-                .tint(Color.accentColor)
-            
-                // --- ACTUAL BOOKSHELVES
-                Section {
-                    ForEach(filteredShelves) { shelf in
-                    
-                        NavigationLink {
-                            BookshelfView(shelf: shelf)
+                
+                    // deleting bookshelf (opens the alert, nothing is deleted yet)
+                    // A plain swipe button, not onDelete, so the row is not removed before the user confirms.
+                    .swipeActions(edge: .trailing) {
+                        Button {
+                            shelfToDelete = shelf
+                            isConfirmingDelete = true
                         } label: {
-                            BookshelfCard(shelf: shelf)
+                            Label("Delete", systemImage: "trash")
                         }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
-                        .listRowSeparator(.hidden)
-                    
-                        // deleting bookshelf (opens the alert, nothing is deleted yet)
-                        // A plain swipe button, not onDelete, so the row is not removed before the user confirms.
-                        .swipeActions(edge: .trailing) {
-                            Button {
-                                shelfToDelete = shelf
-                                isConfirmingDelete = true
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                            .tint(Color.red)
-                        }
+                        .tint(Color.red)
                     }
                 }
+            }
 
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            
-            // LIST PANEL
-            // White sheet with rounded top corners that starts under the title and scrolls with it.
-            .background(alignment: .top) {
-                UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
-                    // Light: white sheet with a shadow. Dark: same colour as the screen, no shadow.
-                    .fill(colorScheme == .dark ? Color.brandBackground : Color(.systemBackground))
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.1), radius: 8, y: -2)
-                    .padding(.top, max(titleBottom + 12, 0))
-                    .ignoresSafeArea(edges: [.top, .bottom])
-            }
-            .coordinateSpace(.named("shelfList"))
-            
-            // animation for searching
-            .animation(.default, value: filteredShelves.map(\.id))
-            
-            // -- SEARCH RESULTS OVERLAY: no shelves at all, or no search results
-            .overlay {
-                if filteredShelves.isEmpty {
-                    if searchText.isEmpty {
-                        ContentUnavailableView(
-                            "No Bookshelves",
-                            systemImage: "books.vertical",
-                            description: Text("Tap + to create your first bookshelf.")
-                        )
-                    } else {
-                        ContentUnavailableView.search(text: searchText)
-                    }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        
+        // animation for searching
+        .animation(.default, value: filteredShelves.map(\.id))
+        
+        // -- SEARCH RESULTS OVERLAY: no shelves at all, or no search results
+        .overlay {
+            if filteredShelves.isEmpty {
+                if searchText.isEmpty {
+                    ContentUnavailableView(
+                        "No Bookshelves",
+                        systemImage: "books.vertical",
+                        description: Text("Tap + to create your first bookshelf.")
+                    )
+                } else {
+                    ContentUnavailableView.search(text: searchText)
                 }
             }
         }
-
-        // BACKGROUND
-        // Also fills behind the navigation bar and status bar, since the bar is transparent.
-        // Dark red behind the title in light mode, plain background in dark mode (same as BrandHeader).
-        .background(
-            (colorScheme == .dark ? Color.brandBackground : Color.brandSurface)
-                .ignoresSafeArea()
-        )
+        
+        // TITLE, PANEL AND BACKGROUND: shared layout from AppTheme (also used by Wishlist and Bookshops)
+        .brandListScreen(title: Text("Your \(Text("Bookshelves").bold())"))
         
         // --- TOOLBAR
         .toolbar {
@@ -198,9 +153,12 @@ struct MyBookshelvesView: View {
         }
         
         // SEARCHBAR
+        // short prompt at accessibility sizes so it does not fill the whole field
+        // isPresented: the screen owns whether search is open, so the X can close it
         .searchable(
             text: $searchText,
-            prompt: "Search all bookshelves"
+            isPresented: $isSearchPresented,
+            prompt: dynamicTypeSize.isAccessibilitySize ? "Search" : "Search all bookshelves"
         )
         .searchToolbarBehavior(.minimize)
         
@@ -293,6 +251,7 @@ struct BookshelfCard: View {
     
     // ENVIRONMENT
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     
     // DYNAMIC TYPE
     // Cover resizes relative to headline size.
@@ -346,16 +305,24 @@ struct BookshelfCard: View {
                         .overlay(Color.black.opacity(0.54))
                 } placeholder: {
                     // same as the no-cover background, so the cream text stays readable while loading
-                    Color.brandSurface
+                    noCoverBackground
                 }
                 .scaleEffect(1.4)
                 .blur(radius: 25)
                 .shadow(radius: 4, y: 3)
             } else {
-                Color.brandSurface
+                noCoverBackground
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+    
+    /**
+     NO COVER BACKGROUND
+     Light: brand maroon. Dark: the shared elevated colour, same as the cards in BookshelfView.
+     */
+    private var noCoverBackground: Color {
+        colorScheme == .dark ? Color.brandElevated : Color.brandSurface
     }
     
     /**

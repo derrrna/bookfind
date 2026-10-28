@@ -75,6 +75,9 @@ struct BookshopsMapView: View {
                         location: selectedLocation,
                         onOpenInMaps: { openInMaps(selectedLocation) }
                     )
+                    // TEXT SIZE CAP: grows up to the first accessibility size, then stops,
+                    // so the card stays a card on the map instead of covering it
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     // TODO: measured off the mockup. The system tab bar's width
                     // is not exposed, so this inset is hardcoded.
                     .padding(.horizontal, 54)
@@ -186,6 +189,8 @@ private struct LocationInfoCard: View {
     // ENVIRONMENT
     // User's current dynamic text size
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // Dark mode uses the MyBookshelvesView colours (dark maroon card, elevated icon tile)
+    @Environment(\.colorScheme) private var colorScheme
     
     // DYNAMIC TYPE
     // Icon tile grows with the preferred text size, never < 44pt minimum touch target.
@@ -213,7 +218,7 @@ private struct LocationInfoCard: View {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.headline)
                     .frame(width: min(iconTile, 72), height: min(iconTile, 72))
-                    .background(Color.brandSurfaceSecondary)
+                    .background(colorScheme == .dark ? Color.brandElevated : Color.brandSurfaceSecondary)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 
                 // At accessibility text sizes the distance moves below the name;
@@ -232,7 +237,7 @@ private struct LocationInfoCard: View {
                     }
                     
                     // --- DISTANCE
-                    Text(location.distanceText)
+                    Text("\(location.distanceText) away")
                         .font(.subheadline)
                         .monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)
@@ -255,7 +260,8 @@ private struct LocationInfoCard: View {
         // Shadow sits on the background shape only, not on the card's content.
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color.brandSurface)
+                // Light: brand red. Dark: dark maroon page colour.
+                .fill(colorScheme == .dark ? Color.brandBackground : Color.brandSurface)
                 .shadow(radius: 4, y: 2)
         )
     }

@@ -41,8 +41,9 @@ struct BookshelfEditorView: View {
                     .textInputAutocapitalization(.words)
             }
         }
-        .background(Color.brandBackground)
-        
+        // SHEET BACKGROUND: same solid system colour at every sheet height and orientation
+        .presentationBackground(Color(.systemGroupedBackground))
+
         // fills the field with the shelf's current name when editing (stays empty when creating)
         .onAppear {
             bookshelfName = shelf?.name ?? ""
@@ -107,9 +108,9 @@ struct BookshelfEditorView: View {
         }
         
         // Check if name is not past certain characters
-        guard trimmedName.count <= 15 else {
+        guard trimmedName.count <= 30 else {
             isShowingError = true
-            errorMessage = "Bookshelf name too long. Limit to 15 characters."
+            errorMessage = "Bookshelf name too long. Limit to 30 characters."
             return
         }
         

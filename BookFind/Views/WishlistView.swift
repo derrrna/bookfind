@@ -17,50 +17,23 @@ struct WishlistView: View {
     // Books query
     @Query(sort: \Book.title) private var books: [Book]
     
-    // 2. STATE VARIABLES
-    // List panel: where the title ends on screen, so the white panel starts under it
-    @State private var titleBottom: CGFloat = 0
-    
-    // 3. ENVIRONMENT
+    // 2. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
-    // 4. VIEW
+    // 3. VIEW
     var body: some View {
         
         List {
-            
-            // --- TITLE
-            Section {
-                VStack(spacing: 4) {
-                    Text("Wishlist")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(Color.brandOnSurface)
-                    
-                    Text("\(wishlist.count) Books")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.brandOnSurface.opacity(0.9))
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, alignment: .center)
-                // gap between the title and the white panel
-                .padding(.bottom, 16)
-                // TITLE BOTTOM: measured in the list's own space, so it already moves with the scroll
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.frame(in: .named("panelList")).maxY
-                } action: { newBottom in
-                    titleBottom = newBottom
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            }
             
             // --- BOOKS
             Section {
                 
                 ForEach(wishlist) { book in
                     
-                    HStack(spacing: 12) {
+                    // ACCESSIBILITY SIZES: button moves under the title and author
+                    rowLayout {
                         
                         // --- BOOK ROW
                         NavigationLink {
@@ -69,39 +42,51 @@ struct WishlistView: View {
                             BookRowView(book: book)
                         }
                         
-                        // --- WANT TO BUY BUTTON
-                        // Visible equivalent of the swipe action. Shape changes as
-                        // well as colour, so colour is not the only indicator.
+                        // --- WANT TO BUY BUTTON (same style as the BookshelfView books)
                         Button {
                             // animated, so an unstarred book slides out of the wishlist
                             withAnimation {
                                 book.wantToBuy.toggle()
                             }
                         } label: {
-                            Image(systemName: book.wantToBuy ? "star.fill" : "star")
-                                .foregroundStyle(Color.accentColor)
-                                .frame(width: 44, height: 44)
+                            // ACCESSIBILITY SIZES: icon with a word, in a rectangle
+                            if dynamicTypeSize.isAccessibilitySize {
+                                Label("Wishlist", systemImage: book.wantToBuy ? "star.fill" : "star")
+                                    .foregroundStyle(.white)
+                            } else {
+                                Image(systemName: book.wantToBuy ? "star.fill" : "star")
+                                    .foregroundStyle(.white)
+                            }
                         }
                         .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .circle)
                     }
+                    // CARD: shared list card style from AppTheme
+                    .listCard()
+                }
+            } header: {
+                
+                // --- BOOK COUNT (right side of the header, same style as the Bookshops "Updated" line)
+                if wishlist.isEmpty == false {
+                    // inflect makes the noun match the count (1 Book, 2 Books)
+                    Text("^[\(wishlist.count) Book](inflect: true)")
+                        .foregroundStyle(Color.brandSecondaryText)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        // keeps the normal capitalisation (grouped list headers default to uppercase)
+                        .textCase(nil)
+                        // lines up with the card edges
+                        .listRowInsets(.horizontal, 6)
                 }
             }
             .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
         }
+        .listSectionSeparator(.hidden)
+        // VERTICAL: gap above the first section (same as BookshelfView)
+        .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
+        // gap between rows, so each row reads as its own card (same as BookshelfView)
+        .listRowSpacing(12)
         .scrollContentBackground(.hidden)
-        
-        // LIST PANEL
-        // White sheet with rounded top corners that starts under the title and scrolls with it.
-        .background(alignment: .top) {
-            UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
-                // Light: white sheet with a shadow. Dark: same colour as the screen, no shadow.
-                .fill(colorScheme == .dark ? Color.brandBackground : Color(.systemBackground))
-                .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.1), radius: 8, y: -2)
-                .padding(.top, max(titleBottom + 12, 0))
-                .ignoresSafeArea(edges: [.top, .bottom])
-        }
-        .coordinateSpace(.named("panelList"))
         
         // --- EMPTY WISHLIST
         .overlay {
@@ -114,12 +99,18 @@ struct WishlistView: View {
             }
         }
         
-        // BACKGROUND
-        // Dark red behind the title in light mode, plain background in dark mode (same as MyBookshelvesView).
-        .background(
-            (colorScheme == .dark ? Color.brandBackground : Color.brandSurface)
-                .ignoresSafeArea()
-        )
+        // TITLE, PANEL AND BACKGROUND: shared layout from AppTheme (same as MyBookshelvesView)
+        .brandListScreen(title: Text("Wishlist").bold())
+    }
+    
+    /**
+     ROW LAYOUT
+     Book row and its button side by side, or stacked with the button underneath at accessibility text sizes.
+     */
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
     }
     
     /**

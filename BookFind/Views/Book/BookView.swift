@@ -40,6 +40,8 @@ struct BookView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Light or dark mode, for the panel colour and shadow
     @Environment(\.colorScheme) private var colorScheme
+    // Landscape on iPhone is a compact height
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     
     // 3. DYNAMIC TYPE
     // Book cover and info icons resize with the preferred text size.
@@ -49,12 +51,19 @@ struct BookView: View {
     // 4. VIEW
     var body: some View {
         
+        // LANDSCAPE: header on the left (fixed width), panel takes the rest. Portrait: stacked.
+        let contentLayout = isLandscape
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+            : AnyLayout(VStackLayout(spacing: 0))
+        
         ScrollView {
             
-            VStack(spacing: 0) {
+            contentLayout {
                 
                 // --- COVER, TITLE, AUTHOR
                 header
+                    // LANDSCAPE: fixed column width, so it never depends on the screen size during a rotation
+                    .frame(width: isLandscape ? 300 : nil)
                 
                 VStack(alignment: .leading, spacing: 24) {
                     
@@ -83,12 +92,14 @@ struct BookView: View {
                 .padding(.top, 24)
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
                 // PANEL: rounded top corners, same as the MyBookshelvesView list panel
-                // Light: white sheet with a shadow. Dark: same colour as the screen, no shadow.
+                // Light: white sheet with a shadow. Dark: elevated colour, no shadow.
                 .background(alignment: .top) {
                     UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
                         .fill(panelColour)
-                        .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.1), radius: 8, y: -2)
+                        // no shadow in dark mode, or in landscape where the whole screen is the panel colour
+                        .shadow(color: .black.opacity(colorScheme == .dark || isLandscape ? 0 : 0.1), radius: 8, y: -2)
                         // TOP SHADOW ONLY: cuts the shadow off at the panel's bottom edge, so there's no line at the end
                         .mask(alignment: .top) {
                             Rectangle()
@@ -98,30 +109,59 @@ struct BookView: View {
                 }
             }
         }
-        
-        .background(
+        .background {
             VStack(spacing: 0) {
-                Color.brandSurface
-                panelColour
+                headerColour
+                // LANDSCAPE: header colour is the panel colour, so one colour fills the whole screen
+                if isLandscape == false {
+                    panelColour
+                }
             }
             .ignoresSafeArea()
-        )
+        }
         
         // TITLES
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("View Book")
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        // LANDSCAPE (light mode): dark title on the white screen. Otherwise light title on the dark header.
+        .toolbarColorScheme(isLandscape && colorScheme == .light ? .light : .dark, for: .navigationBar)
         
         // HIDE THE TAB BAR ON THIS PAGE
         .toolbar(.hidden, for: .tabBar)
     }
     
     /**
+     IS LANDSCAPE
+     Landscape on iPhone is a compact height.
+     */
+    private var isLandscape: Bool {
+        verticalSizeClass == .compact
+    }
+    
+    /**
      PANEL COLOUR
-     White in light mode, the screen background in dark mode.
+     White in light mode, the elevated colour in dark mode (raised above the dark maroon).
      */
     private var panelColour: Color {
-        colorScheme == .dark ? Color.brandBackground : Color(.systemBackground)
+        colorScheme == .dark ? Color.brandElevated : Color(.systemBackground)
+    }
+    
+    /**
+     HEADER COLOUR
+     Brand red in light mode, dark maroon (the page colour) in dark mode.
+     LANDSCAPE: the panel colour, so the whole screen is one background.
+     */
+    private var headerColour: Color {
+        if isLandscape { return panelColour }
+        return colorScheme == .dark ? Color.brandBackground : Color.brandSurface
+    }
+    
+    /**
+     HEADER TEXT COLOUR
+     Cream on the red header. LANDSCAPE: brand primary, since the header sits on the panel colour.
+     */
+    private var headerTextColour: Color {
+        isLandscape ? Color.brandPrimary : Color.brandOnSurface
     }
     
     /**
@@ -143,7 +183,8 @@ struct BookView: View {
                 fillsFrame: false
             )
             .containerRelativeFrame(.horizontal) { length, _ in
-                max(min(coverWidth, length - 48), 80)
+                // LANDSCAPE: also capped to fit the 300pt column
+                max(min(coverWidth, length - 48, isLandscape ? 220 : .infinity), 80)
             }
             
             // --- TITLE AND AUTHOR
@@ -155,7 +196,7 @@ struct BookView: View {
                 if let authors = book.authors, authors.isEmpty == false {
                     Text("By \(authors.formatted(.list(type: .and)))")
                         .font(.headline)
-                        .foregroundStyle(Color.brandOnSurface.opacity(0.85))
+                        .foregroundStyle(headerTextColour.opacity(0.85))
                 }
                 
                 // --- ADD TO WISHLIST BUTTON (only applicable to saved books)
@@ -178,7 +219,7 @@ struct BookView: View {
 
             }
             // Inherited by the title, authors and button label.
-            .foregroundStyle(Color.brandOnSurface)
+            .foregroundStyle(headerTextColour)
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -187,7 +228,7 @@ struct BookView: View {
         .padding(.bottom, 32)
         // RED BEHIND CORNERS: runs 24pt under the panel so its rounded corners show red, not the screen background
         .background(alignment: .top) {
-            Color.brandSurface
+            headerColour
                 .padding(.bottom, -24)
                 .ignoresSafeArea(edges: .horizontal)
         }
@@ -243,13 +284,7 @@ struct BookView: View {
                 .padding(.vertical, 6)
             }
         }
-        .padding(16)
-        // CARD: white rounded box with a soft drop shadow
-        .background {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemBackground))
-                .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
-        }
+        // No card: plain text rows on the panel
         // Inherited by every row.
         .foregroundStyle(Color.brandPrimary)
     }
@@ -274,14 +309,19 @@ struct BookView: View {
         
         if let text, text.isEmpty == false {
             
-            VStack(alignment: .leading, spacing: 8) {
+            // Same look and sizes as the shelf's Shared Conflict card
+            VStack(alignment: .leading, spacing: 4) {
                 
                 Text(title)
-                    .font(.title2.bold())
+                    .font(.headline)
                     .foregroundStyle(Color.brandPrimary)
                 
                 Text(text)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .outlinedCard()
         }
     }
 }
