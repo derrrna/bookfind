@@ -26,9 +26,10 @@ struct RecommendationsView: View {
     // Stops a second generation when coming back to this page from a book
     @State private var hasGenerated: Bool = false
     
-    // Error handling
-    @State private var errorMessage: String = ""
-    @State private var isShowingError: Bool = false
+    // Alert
+    @State private var alertTitle: String = ""
+    @State private var alertMessage: String = ""
+    @State private var isShowingAlert: Bool = false
     
     // Going through each recommendation
     @State private var index = 0
@@ -99,8 +100,8 @@ struct RecommendationsView: View {
                             .font(.title.bold())
                         
                         // Author
-                        if let authors = recommendation.book.authors, authors.isEmpty == false {
-                            Text("By \(authors.formatted(.list(type: .and)))")
+                        if let formattedAuthors = recommendation.book.formattedAuthors {
+                            Text(formattedAuthors)
                                 .font(.headline)
                         }
                     }
@@ -148,10 +149,10 @@ struct RecommendationsView: View {
         .navigationTitle("Recommendations")
         
         // ERROR ALERT
-        .alert("Unable to Generate Recommendations", isPresented: $isShowingError) {
-            Button("Dismiss", role: .cancel) {}
+        .alert(alertTitle, isPresented: $isShowingAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
-            Text(errorMessage)
+            Text(alertMessage)
         }
         
         // GENERATE - once per visit to this page
@@ -239,8 +240,9 @@ struct RecommendationsView: View {
             guard !Task.isCancelled else { return }
             
             // Generation or matching failed: show the error's message in the alert
-            errorMessage = error.localizedDescription
-            isShowingError = true
+            alertTitle = "Unable to Generate Recommendations"
+            alertMessage = error.localizedDescription
+            isShowingAlert = true
         }
     }
 

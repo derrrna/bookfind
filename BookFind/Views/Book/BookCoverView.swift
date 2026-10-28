@@ -21,10 +21,6 @@ struct BookCoverView: View {
     var cornerRadius: CGFloat = 4
     var fillsFrame: Bool = true
     
-    // ENVIRONMENT
-    // Shadow only in light mode
-    @Environment(\.colorScheme) private var colorScheme
-    
     // 2. VIEW
     var body: some View {
         
@@ -60,8 +56,8 @@ struct BookCoverView: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            // LIFTED SHADOW (light only): shared values from CardShadow in AppTheme
-            .cardShadow(colorScheme != .dark)
+            // LIFTED SHADOW (light only): shared values from CardShadow in CardStyles
+            .cardShadow()
     }
     
     /**

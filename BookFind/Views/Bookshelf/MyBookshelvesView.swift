@@ -46,8 +46,12 @@ struct MyBookshelvesView: View {
     @State private var isCreatingShelf: Bool = false
     
     // Deleting shelf
-    @State private var isConfirmingDelete: Bool = false
     @State private var shelfToDelete: Bookshelf?
+    
+    // Alert
+    @State private var alertTitle: String = ""
+    @State private var alertMessage: String = ""
+    @State private var isShowingAlert: Bool = false
 
     // 2. DATABASE
     // Bookshelves query
@@ -55,7 +59,6 @@ struct MyBookshelvesView: View {
 
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
@@ -99,7 +102,9 @@ struct MyBookshelvesView: View {
                     .swipeActions(edge: .trailing) {
                         Button {
                             shelfToDelete = shelf
-                            isConfirmingDelete = true
+                            alertTitle = "Delete this bookshelf?"
+                            alertMessage = "You cannot reverse this action."
+                            isShowingAlert = true
                         } label: {
                             Label("Delete", systemImage: "trash")
                         }
@@ -130,8 +135,8 @@ struct MyBookshelvesView: View {
             }
         }
         
-        // TITLE, PANEL AND BACKGROUND: shared layout from AppTheme (also used by Wishlist and Bookshops)
-        .brandListScreen(title: Text("Your \(Text("Bookshelves").bold())"))
+        // TITLE, PANEL AND BACKGROUND: shared layout from ListStyles (also used by Wishlist and Bookshops)
+        .brandScreenLayout(title: Text("Your \(Text("Bookshelves").bold())"))
         
         // --- TOOLBAR
         .toolbar {
@@ -171,17 +176,17 @@ struct MyBookshelvesView: View {
         }
         
         // DELETE CONFIRMATION ALERT
-        .alert(
-            "Delete this bookshelf?",
-            isPresented: $isConfirmingDelete,
-            presenting: shelfToDelete
-        ) { shelf in
+        .alert(alertTitle, isPresented: $isShowingAlert) {
             Button("Delete", role: .destructive) {
-                deleteShelf(shelf)
+                if let shelfToDelete {
+                    deleteShelf(shelfToDelete)
+                }
             }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("You cannot reverse this action.")
+            Button("Cancel", role: .cancel) {
+                shelfToDelete = nil
+            }
+        } message: {
+            Text(alertMessage)
         }
         
     }

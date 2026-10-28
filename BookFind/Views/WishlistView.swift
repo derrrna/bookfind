@@ -14,18 +14,23 @@ import SwiftUI
 struct WishlistView: View {
     
     // 1. DATABASE
-    // Books in database and sort by title.
-    @Query(sort: \Book.title) private var books: [Book]
+    // Books marked "want to buy", filtered and sorted by title in the database.
+    @Query(filter: #Predicate<Book> { $0.wantToBuy == true }, sort: \Book.title) private var wishlist: [Book]
     
     // 2. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     // 3. VIEW
     var body: some View {
         
-        List {
+        // ROW LAYOUT: book row and its button side by side, or stacked with the button underneath at accessibility text sizes
+        let rowLayout = AnyLayout.adaptive(
+            isVertical: dynamicTypeSize.isAccessibilitySize,
+            vertical: VStackLayout(alignment: .leading, spacing: 12)
+        )
+        
+        return List {
             
             // --- BOOKS
             Section {
@@ -43,29 +48,20 @@ struct WishlistView: View {
                         }
                         
                         // --- WANT TO BUY BUTTON (same style as the BookshelfView books)
-                        Button {
+                        ToggleIconButton(
+                            title: "Wishlist",
+                            systemImage: "star",
+                            isOn: book.wantToBuy,
+                            accessibilityLabel: book.wantToBuy ? "Remove from wishlist" : "Add to wishlist"
+                        ) {
                             // animated, so an unstarred book slides out of the wishlist
                             withAnimation {
                                 book.wantToBuy.toggle()
                             }
-                        } label: {
-                            // ACCESSIBILITY SIZES: icon with a word, in a rectangle
-                            if dynamicTypeSize.isAccessibilitySize {
-                                Label("Wishlist", systemImage: book.wantToBuy ? "star.fill" : "star")
-                                    .foregroundStyle(.white)
-                            } else {
-                                Image(systemName: book.wantToBuy ? "star.fill" : "star")
-                                    .foregroundStyle(.white)
-                            }
                         }
-                        .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .circle)
-                        // MAGIC REPLACE: outline and filled star swap with the SF Symbols replace animation
-                        .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
                     }
-                    // CARD: shared list card style from AppTheme
-                    .listCard()
+                    // CARD: shared card row style from CardStyles
+                    .cardRowStyle()
                 }
             } header: {
                 
@@ -73,23 +69,14 @@ struct WishlistView: View {
                 if wishlist.isEmpty == false {
                     // inflect makes the noun match the count (1 Book, 2 Books)
                     Text("^[\(wishlist.count) Book](inflect: true)")
-                        .font(.caption)
-                        .foregroundStyle(Color.brandSecondaryText)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        // keeps the normal capitalisation (grouped list headers default to uppercase)
-                        .textCase(nil)
-                        // lines up with the card edges
-                        .listRowInsets(.horizontal, 6)
+                        // CAPTION: shared section caption style from CardStyles
+                        .cardSectionCaption()
                 }
             }
             .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
         }
-        .listSectionSeparator(.hidden)
-        // VERTICAL: gap above the first section (same as BookshelfView)
-        .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
-        // gap between rows, so each row reads as its own card (same as BookshelfView)
-        .listRowSpacing(12)
-        .scrollContentBackground(.hidden)
+        // LIST LAYOUT: shared card list layout from CardStyles
+        .cardListLayout()
         
         // --- EMPTY WISHLIST
         .overlay {
@@ -102,25 +89,7 @@ struct WishlistView: View {
             }
         }
         
-        // TITLE, PANEL AND BACKGROUND: shared layout from AppTheme (same as MyBookshelvesView)
-        .brandListScreen(title: Text("Wishlist").bold())
-    }
-    
-    /**
-     ROW LAYOUT
-     Book row and its button side by side, or stacked with the button underneath at accessibility text sizes.
-     */
-    private var rowLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-    }
-    
-    /**
-     WISHLIST
-     Filters books by whether they have been marked "want to buy."
-     */
-    private var wishlist: [Book] {
-        books.filter { $0.wantToBuy }
+        // TITLE, PANEL AND BACKGROUND: shared layout from ListStyles (same as MyBookshelvesView)
+        .brandScreenLayout(title: Text("Wishlist").bold())
     }
 }

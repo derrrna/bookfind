@@ -1,5 +1,5 @@
 //
-//  BookshelfCard.swift
+//  BookshelfRowView.swift
 //  BookFind
 //
 //  Created by Danna Pabayo on 28/10/2026.
@@ -19,7 +19,6 @@ struct BookshelfRowView: View {
     
     // ENVIRONMENT
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorScheme) private var colorScheme
     
     // DYNAMIC TYPE
     // Cover resizes relative to headline size.
@@ -28,9 +27,7 @@ struct BookshelfRowView: View {
     var body: some View {
 
         // Dynamic typing - change to VStack if accessibility size
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
+        let layout = AnyLayout.adaptive(isVertical: dynamicTypeSize.isAccessibilitySize)
 
         return layout {
 
@@ -87,10 +84,9 @@ struct BookshelfRowView: View {
     
     /**
      NO COVER BACKGROUND
-     Light: brand maroon. Dark: the shared elevated colour, same as the cards in BookshelfView.
      */
     private var noCoverBackground: Color {
-        colorScheme == .dark ? Color.brandElevated : Color.brandSurface
+        Color.shelfCardBackground
     }
     
     /**

@@ -1,5 +1,5 @@
 //
-//  Reccomendation.swift
+//  Recommendation.swift
 //  BookFind
 //
 //  Created by Danna Pabayo on 22/9/2026.
@@ -42,7 +42,7 @@ final class Recommendation {
     // The book recommendation. One rec -> one book
     var book: Book
     
-    // The bookshelf the recommendation belongs to. Many recc -> one bookshelf
+    // The bookshelf the recommendation belongs to. Many recs -> one bookshelf
     var bookshelf: Bookshelf?
 
     // Why it was recommended

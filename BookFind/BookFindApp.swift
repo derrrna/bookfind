@@ -29,9 +29,9 @@ struct BookFindApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView()
-                .tint(Color.brown)
+                .tint(Color.accentColor)
         }
-        // DATABASE: creates Bookshelf, Book tables, Recomendation
+        // DATABASE: creates Bookshelf, Book tables, Recommendation
         .modelContainer(for: [Bookshelf.self, Book.self, Recommendation.self])
     }
 }

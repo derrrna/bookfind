@@ -1,5 +1,5 @@
 //
-//  SearchBooksViewModel.swift
+//  SearchBooksView.swift
 //  BookFind
 //
 //  Created by Danna Pabayo on 23/9/2026.
@@ -9,7 +9,7 @@ import SwiftData
 import SwiftUI
 
 /**
- SearchBooksViewModel (searching Google Books and adding results to a shelf).
+ SearchBooksView (searching Google Books and adding results to a shelf).
  */
 struct SearchBooksView: View {
     
@@ -359,9 +359,10 @@ private struct SearchBookRow: View {
         
         //DYNAMIC TYPING
         // At accessibility sizes the cover, details and icon stack instead of sharing a line, same as BookRowView.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        let layout = AnyLayout.adaptive(
+            isVertical: dynamicTypeSize.isAccessibilitySize,
+            horizontal: HStackLayout(alignment: .top, spacing: 12)
+        )
         
         return layout {
             

@@ -25,9 +25,7 @@ struct BookshopRow: View {
         
         //DYNAMIC TYPING
         // "View in Map" sits beside the shop, or underneath it at accessibility sizes
-        let layout = isLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 4))
+        let layout = AnyLayout.adaptive(isVertical: isLarge, horizontal: HStackLayout(spacing: 4))
         
         // Distance under the name, or to the right of it at accessibility sizes
         let textLayout = isLarge

@@ -9,29 +9,6 @@ import SwiftData
 import SwiftUI
 
 /**
- What the delete alert is confirming, with its own title and message.
- */
-private enum DeleteTarget {
-    
-    case book(Book)
-    case recommendation(Recommendation)
-    
-    var title: String {
-        switch self {
-        case .book:           return "Delete this book?"
-        case .recommendation: return "Delete this recommendation?"
-        }
-    }
-    
-    var message: String {
-        switch self {
-        case .book:           return "If the book is not on another shelf or your wishlist, it will also be deleted."
-        case .recommendation: return "It will not be recommended again."
-        }
-    }
-}
-
-/**
  BookshelfView (a single bookshelf and its books).
  */
 struct BookshelfView: View {
@@ -44,12 +21,14 @@ struct BookshelfView: View {
     // Editing shelf
     @State private var isEditingShelf: Bool = false
     
-    // Deleting a book or recommendation: one alert, its title and message follow what is being deleted
-    @State private var isConfirmingDelete: Bool = false
-    @State private var itemToDelete: DeleteTarget?
+    // Deleting a book or recommendation (set when the swipe fires, cleared when the alert closes)
+    @State private var bookToDelete: Book?
+    @State private var recommendationToDelete: Recommendation?
     
-    // Adding to a full shelf (Add button or a recommendation's Add to Shelf)
-    @State private var isShowingShelfFull: Bool = false
+    // Alert: delete confirmation (Delete + Cancel) or Bookshelf Full (OK)
+    @State private var alertTitle: String = ""
+    @State private var alertMessage: String = ""
+    @State private var isShowingAlert: Bool = false
     
     // Opening the book search (only after the shelf has room)
     @State private var isAddingBooks: Bool = false
@@ -59,13 +38,18 @@ struct BookshelfView: View {
     
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     // 4. VIEW
     var body: some View {
         
-        List {
+        // ROW LAYOUT: book row and its button side by side, or stacked with the button underneath at accessibility text sizes
+        let rowLayout = AnyLayout.adaptive(
+            isVertical: dynamicTypeSize.isAccessibilitySize,
+            vertical: VStackLayout(alignment: .leading, spacing: 12)
+        )
+        
+        return List {
             
             // --- RECOMMENDATIONS
             Section {
@@ -78,8 +62,8 @@ struct BookshelfView: View {
                     }
                     // WIDTH: card drawn inside the row with no side insets, so it runs from
                     // where the header text starts to where the Find button ends
-                    .background { cardBackground(Color(.secondarySystemGroupedBackground)) }
-                    .listRowInsets(.horizontal, 6)
+                    .background { CardBackgroundView() }
+                    .cardAlignedInsets()
                     .listRowBackground(Color.clear)
                 }
                 else {
@@ -95,11 +79,9 @@ struct BookshelfView: View {
                     }
 
                     // CARD: drawn inside the row (like the other cards) so the list does not clip its edges
-                    // shared style from AppTheme (also used by BookView's Reason for Recommendation)
+                    // shared style from CardStyles (also used by BookView's Reason for Recommendation)
                     .outlinedCard()
-                    .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 10, trailing: 6))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .cardRowInsets()
                     
                     ForEach(filteredDisliked) { recommendation in
                         
@@ -116,23 +98,14 @@ struct BookshelfView: View {
                                 }
                                 
                                 // LIKE / UNLIKE (NOT a dislike)
-                                Button {
+                                ToggleIconButton(
+                                    title: "Like",
+                                    systemImage: "heart",
+                                    isOn: recommendation.swipeState == .liked,
+                                    accessibilityLabel: recommendation.swipeState == .liked ? "Unlike recommendation" : "Like recommendation"
+                                ) {
                                     recommendation.swipeState = recommendation.swipeState == .liked ? .unswiped : .liked
-                                } label: {
-                                    // ACCESSIBILITY SIZES: icon with a word, in a rectangle
-                                    if dynamicTypeSize.isAccessibilitySize {
-                                        Label("Like", systemImage: recommendation.swipeState == .liked ? "heart.fill" : "heart")
-                                            .foregroundStyle(.white)
-                                    } else {
-                                        Image(systemName: recommendation.swipeState == .liked ? "heart.fill" : "heart")
-                                            .foregroundStyle(.white)
-                                    }
                                 }
-                                .accessibilityLabel(recommendation.swipeState == .liked ? "Unlike recommendation" : "Like recommendation")
-                                // BOUNCE: the heart bounces once each time it is liked or unliked
-                                .symbolEffect(.bounce, value: recommendation.swipeState == .liked)
-                                .buttonStyle(.borderedProminent)
-                                .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .circle)
                                 
                             }
                             
@@ -152,14 +125,16 @@ struct BookshelfView: View {
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.roundedRectangle)
                         }
-                        // CARD: shared list card style from AppTheme (also used by Wishlist and Bookshops)
-                        .listCard()
+                        // CARD: shared card row style from CardStyles (also used by Wishlist and Bookshops)
+                        .cardRowStyle()
                         // DISLIKE
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing) {
                             Button {
-                                itemToDelete = .recommendation(recommendation)
-                                isConfirmingDelete = true
+                                recommendationToDelete = recommendation
+                                alertTitle = "Delete this recommendation?"
+                                alertMessage = "It will not be recommended again."
+                                isShowingAlert = true
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }
@@ -172,37 +147,16 @@ struct BookshelfView: View {
 
             } header: {
                 
-                headerLayout {
-
-                    Text("Recommendations")
-                        .foregroundStyle(Color.brandPrimary)
-                        .font(.title2)
-                        .fontWeight(.bold)
-
-                    // only side by side needs the gap pushing the button right
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        Spacer()
-                    }
-
-                    // --- GENERATE RECOMMENDATIONS BUTTON
-                    // A button that opens RecommendationsView through navigationDestination (same as the Add button)
-                    Button {
-                        isFindingRecommendations = true
-                    } label: {
-                        // text first, symbol after
-                        HStack(spacing: 4) {
-                            Text("Find")
-                            Image(systemName: "magnifyingglass")
-                        }
-                    }
-                    .accessibilityLabel("Find recommendations")
-                    .buttonBorderShape(.roundedRectangle)
-                    .buttonStyle(.borderedProminent)
+                // --- GENERATE RECOMMENDATIONS BUTTON
+                // Opens RecommendationsView through navigationDestination (same as the Add button)
+                SectionHeaderButton(
+                    title: "Recommendations",
+                    buttonTitle: "Find",
+                    systemImage: "magnifyingglass",
+                    accessibilityLabel: "Find recommendations"
+                ) {
+                    isFindingRecommendations = true
                 }
-                // header lines up with the card edges (cards also sit 6 in) instead of the text inside the rows
-                .listRowInsets(.horizontal, 6)
-                // VERTICAL: gap between the header and the card below it
-                .padding(.bottom, ListLayout.headerToListSpacing)
             }
             .headerProminence(.increased)
             // HORIZONTAL: how far the card and header sit from the screen edges
@@ -228,32 +182,25 @@ struct BookshelfView: View {
                             }
                         
                             // --- WANT TO BUY BUTTON
-                            Button {
+                            ToggleIconButton(
+                                title: "Wishlist",
+                                systemImage: "star",
+                                isOn: book.wantToBuy,
+                                accessibilityLabel: book.wantToBuy ? "Remove from wishlist" : "Add to wishlist"
+                            ) {
                                 book.wantToBuy.toggle()
-                            } label: {
-                                // ACCESSIBILITY SIZES: icon with a word, in a rectangle
-                                if dynamicTypeSize.isAccessibilitySize {
-                                    Label("Wishlist", systemImage: book.wantToBuy ? "star.fill" : "star")
-                                        .foregroundStyle(.white)
-                                } else {
-                                    Image(systemName: book.wantToBuy ? "star.fill" : "star")
-                                        .foregroundStyle(.white)
-                                }
                             }
-                            .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
-                            // MAGIC REPLACE: outline and filled symbol swap with the SF Symbols replace animation
-                            .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .circle)
                         }
                 
-                        // CARD: shared list card style from AppTheme (also used by Wishlist and Bookshops)
-                        .listCard()
+                        // CARD: shared card row style from CardStyles (also used by Wishlist and Bookshops)
+                        .cardRowStyle()
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing) {
                             Button {
-                                itemToDelete = .book(book)
-                                isConfirmingDelete = true
+                                bookToDelete = book
+                                alertTitle = "Delete this book?"
+                                alertMessage = "If the book is not on another shelf or your wishlist, it will also be deleted."
+                                isShowingAlert = true
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }
@@ -270,44 +217,25 @@ struct BookshelfView: View {
                         Text("Books you have added will appear here.")
                     }
                     // WIDTH: same as the No Recommendations card, lined up with the header
-                    .background { cardBackground(Color(.secondarySystemGroupedBackground)) }
-                    .listRowInsets(.horizontal, 6)
+                    .background { CardBackgroundView() }
+                    .cardAlignedInsets()
                     .listRowBackground(Color.clear)
                 }
                 
             } header: {
                 
-                headerLayout {
-
-                    Text("Bookshelf")
-                        .foregroundStyle(Color.brandPrimary)
-
-                    // only side by side needs the gap pushing the button right
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        Spacer()
+                // --- ADD BOOKS BUTTON
+                // A button, not a NavigationLink, so a full shelf shows the alert instead of opening search
+                SectionHeaderButton(
+                    title: "Bookshelf",
+                    buttonTitle: "Add",
+                    systemImage: "plus",
+                    accessibilityLabel: "Add books"
+                ) {
+                    if hasRoom() {
+                        isAddingBooks = true
                     }
-
-                    // --- ADD BOOKS BUTTON
-                    // A button, not a NavigationLink, so a full shelf shows the alert instead of opening search
-                    Button {
-                        if hasRoom() {
-                            isAddingBooks = true
-                        }
-                    } label: {
-                        // text first, symbol after
-                        HStack(spacing: 4) {
-                            Text("Add")
-                            Image(systemName: "plus")
-                        }
-                    }
-                    .accessibilityLabel("Add books")
-                    .buttonBorderShape(.roundedRectangle)
-                    .buttonStyle(.borderedProminent)
                 }
-                // header lines up with the card edges (cards also sit 6 in) instead of the text inside the rows
-                .listRowInsets(.horizontal, 6)
-                // VERTICAL: gap between the header and the card below it
-                .padding(.bottom, ListLayout.headerToListSpacing)
             }
             .headerProminence(.increased)
             // HORIZONTAL: how far the card and header sit from the screen edges
@@ -315,17 +243,11 @@ struct BookshelfView: View {
 
             
         }
-        .listSectionSeparator(.hidden)
-        // gap between rows, so each row reads as its own card
-        .listRowSpacing(12)
-        
-        // VERTICAL: gap above the first section
-        .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
+        // LIST LAYOUT: shared card list layout from CardStyles
+        .cardListLayout()
         
         // BACKGROUND
-        // Light: white. Dark: brand maroon.
-        .background(colorScheme == .dark ? Color.brandBackground : Color(.systemBackground))
-        .scrollContentBackground(.hidden)
+        .background(Color.screenBackground)
         
         // TITLES
         .navigationBarTitleDisplayMode(.inline)
@@ -356,18 +278,20 @@ struct BookshelfView: View {
             .presentationDetents([.fraction(0.3)])
         }
         
-        // DELETE CONFIRMATION ALERT (book or recommendation)
-        .alert(
-            itemToDelete?.title ?? "",
-            isPresented: $isConfirmingDelete,
-            presenting: itemToDelete
-        ) { item in
-            Button("Delete", role: .destructive) {
-                delete(item)
+        // ALERT: delete confirmation if something is waiting to be deleted, otherwise Bookshelf Full
+        .alert(alertTitle, isPresented: $isShowingAlert) {
+            if bookToDelete != nil || recommendationToDelete != nil {
+                Button("Delete", role: .destructive) {
+                    confirmDelete()
+                }
+                Button("Cancel", role: .cancel) {
+                    clearDeleteTargets()
+                }
+            } else {
+                Button("OK", role: .cancel) {}
             }
-            Button("Cancel", role: .cancel) {}
-        } message: { item in
-            Text(item.message)
+        } message: {
+            Text(alertMessage)
         }
         
         // BOOK SEARCH (opened by the Add button)
@@ -380,52 +304,6 @@ struct BookshelfView: View {
             RecommendationsView(shelf: shelf)
         }
         
-        // SHELF FULL ALERT
-        .alert("Bookshelf Full", isPresented: $isShowingShelfFull) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("A bookshelf can hold up to 10 books. Remove a book to add another.")
-        }
-        
-    }
-    
-    /**
-     HEADER LAYOUT
-     Title and button side by side, or stacked with the button underneath at accessibility text sizes.
-     */
-    private var headerLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout())
-    }
-
-    /**
-     ROW LAYOUT
-     Book row and its button side by side, or stacked with the button underneath at accessibility text sizes.
-     */
-    private var rowLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-    }
-
-    /**
-     CARD BACKGROUND
-     Empty-state cards only (rows use .listCard() from AppTheme).
-     Rounded card. Light: given fill with the shared lifted shadow.
-     Dark: "elevated" fill, the page colour made slightly lighter, no border (Apple HIG Dark Mode: base and elevated colours).
-     Corners follow the row's shape, never tighter than 12.
-     */
-    private func cardBackground(_ fill: Color) -> some View {
-
-        let shape = ConcentricRectangle(corners: .concentric(minimum: 12), isUniform: true)
-        let isDark = colorScheme == .dark
-
-        return shape
-            // ELEVATED (dark): shared colour from AppTheme
-            .fill(isDark ? Color.brandElevated : fill)
-            // LIFTED SHADOW (light only): shared values from CardShadow in AppTheme
-            .cardShadow(!isDark)
     }
     
     /**
@@ -468,7 +346,11 @@ struct BookshelfView: View {
         
         // FULL: the proposal caps a shelf at 10 books
         guard shelf.books.count < 10 else {
-            isShowingShelfFull = true
+            // nothing is being deleted, so the alert shows OK instead of Delete
+            clearDeleteTargets()
+            alertTitle = "Bookshelf Full"
+            alertMessage = "A bookshelf can hold up to 10 books. Remove a book to add another."
+            isShowingAlert = true
             return false
         }
         return true
@@ -489,20 +371,29 @@ struct BookshelfView: View {
     }
     
     /**
-     DELETE
-     Runs the delete the alert confirmed, then clears it.
+     CONFIRM DELETE
+     Runs the delete the alert confirmed, then clears what was waiting to be deleted.
      */
-    private func delete(_ item: DeleteTarget) {
+    private func confirmDelete() {
         // ANIMATION: the row slides out of the list once the alert confirms
         withAnimation {
-            switch item {
-            case .book(let book):
-                removeBook(book)
-            case .recommendation(let recommendation):
-                dislike(recommendation)
+            if let bookToDelete {
+                removeBook(bookToDelete)
+            }
+            if let recommendationToDelete {
+                dislike(recommendationToDelete)
             }
         }
-        itemToDelete = nil
+        clearDeleteTargets()
+    }
+    
+    /**
+     CLEAR DELETE TARGETS
+     Empties both, so the next alert is not mistaken for a delete confirmation.
+     */
+    private func clearDeleteTargets() {
+        bookToDelete = nil
+        recommendationToDelete = nil
     }
     
     /**

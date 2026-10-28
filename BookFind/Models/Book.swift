@@ -63,6 +63,15 @@ final class Book {
         self.wantToBuy = wantToBuy
     }
     
+    /**
+     FORMATTED AUTHORS
+     Authors as one line, e.g. "By Ann Lee, Bob Ray". Nil if there are none, so views can hide the line.
+     */
+    var formattedAuthors: String? {
+        guard let authors, authors.isEmpty == false else { return nil }
+        return "By \(authors.joined(separator: ", ").capitalized)"
+    }
+    
     // TODO: why is this here Builds a Book out of a Google Books search result
     convenience init(googleBookData: GoogleBookData) {
 

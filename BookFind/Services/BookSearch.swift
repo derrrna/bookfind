@@ -107,12 +107,6 @@ struct BookSearch {
         
         let books = try JSONDecoder().decode(SearchResponse.self, from: data).books ?? []
 
-        // TEMP: an empty result, show the query sent and what Google sent back
-        if books.isEmpty {
-            print("TEMP EMPTY QUERY:", query)
-            print("TEMP EMPTY RESPONSE:", String(decoding: data.prefix(300), as: UTF8.self))
-        }
-
         // Google Books can return the same book more than once in one search,
         // and ForEach needs every ID to be unique, so keep only the first copy of each
         var seenIDs = Set<String>()
@@ -187,7 +181,7 @@ struct BookSearch {
 
 /**
  SEARCH RESPONSE
- Google Books' reply, a JSON. Tells Decoder  to read only that list (renamed to books)
+ Google Books' reply, a JSON. Tells Decoder to read only that list (renamed to books)
 and ignore everything else.
  */
 private struct SearchResponse: Decodable {

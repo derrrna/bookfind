@@ -14,7 +14,7 @@ struct BookView: View {
     
     // 1. INPUT - book or recommendation
     let book: Book
-    // Nil for a saved book. Set when opened from a recommendation (shows its reasons).
+    // Nil for a saved book. Set when opened from a recommendation (shows its reason).
     let recommendation: Recommendation?
     
     /**
@@ -36,17 +36,14 @@ struct BookView: View {
     }
     
     // 2. ENVIRONMENT
-    // User's current text size retrieved through environment
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Light or dark mode, for the panel colour and shadow
     @Environment(\.colorScheme) private var colorScheme
     // Landscape on iPhone is a compact height
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     
     // 3. DYNAMIC TYPE
-    // Book cover and info icons resize with the preferred text size.
+    // Book cover resizes with the preferred text size.
     @ScaledMetric(relativeTo: .title2) private var coverWidth: CGFloat = 180
-    @ScaledMetric(relativeTo: .headline) private var infoIconWidth: CGFloat = 24
     
     // 4. VIEW
     var body: some View {
@@ -67,9 +64,9 @@ struct BookView: View {
                 
                 VStack(alignment: .leading, spacing: 24) {
                     
-                    // --- RECOMMENDATION REASONS (recommendations only)
+                    // --- RECOMMENDATION REASON (recommendations only)
                     if let recommendation {
-                        reasons(for: recommendation)
+                        reasonSection("Reason for Recommendation", text: recommendation.reason)
                     }
                     
                     // --- BOOK INFORMATION
@@ -97,7 +94,7 @@ struct BookView: View {
                 // Light: white sheet with a shadow. Dark: elevated colour, no shadow.
                 .background(alignment: .top) {
                     UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
-                        .fill(panelColour)
+                        .fill(Color.cardBackground)
                         // no shadow in dark mode, or in landscape where the whole screen is the panel colour
                         .shadow(color: .black.opacity(colorScheme == .dark || isLandscape ? 0 : 0.1), radius: 8, y: -2)
                         // TOP SHADOW ONLY: cuts the shadow off at the panel's bottom edge, so there's no line at the end
@@ -114,7 +111,7 @@ struct BookView: View {
                 headerColour
                 // LANDSCAPE: header colour is the panel colour, so one colour fills the whole screen
                 if isLandscape == false {
-                    panelColour
+                    Color.cardBackground
                 }
             }
             .ignoresSafeArea()
@@ -139,21 +136,11 @@ struct BookView: View {
     }
     
     /**
-     PANEL COLOUR
-     White in light mode, the elevated colour in dark mode (raised above the dark maroon).
-     */
-    private var panelColour: Color {
-        colorScheme == .dark ? Color.brandElevated : Color(.systemBackground)
-    }
-    
-    /**
      HEADER COLOUR
-     Brand red in light mode, dark maroon (the page colour) in dark mode.
      LANDSCAPE: the panel colour, so the whole screen is one background.
      */
     private var headerColour: Color {
-        if isLandscape { return panelColour }
-        return colorScheme == .dark ? Color.brandBackground : Color.brandSurface
+        isLandscape ? Color.cardBackground : Color.headerBackground
     }
     
     /**
@@ -193,8 +180,8 @@ struct BookView: View {
                 Text(book.title)
                     .font(.title2.bold())
                 
-                if let authors = book.authors, authors.isEmpty == false {
-                    Text("By \(authors.formatted(.list(type: .and)))")
+                if let formattedAuthors = book.formattedAuthors {
+                    Text(formattedAuthors)
                         .font(.headline)
                         .foregroundStyle(headerTextColour.opacity(0.85))
                 }
@@ -242,11 +229,6 @@ struct BookView: View {
     //DYNAMIC TYPING
     private var information: some View {
         
-        let isLarge = dynamicTypeSize.isAccessibilitySize
-        let layout = isLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 12))
-        
         let genres: String = {
             guard let genres = book.genres, genres.isEmpty == false else { return "-" }
             return genres.joined(separator: ", ")
@@ -263,24 +245,11 @@ struct BookView: View {
             
             ForEach(rows, id: \.label) { row in
                 
-                layout {
-                    
-                    // --- ICON AND LABEL
-                    HStack(spacing: 12) {
-                        
-                        Image(systemName: row.icon)
-                            .frame(width: infoIconWidth)
-                        
-                        Text(row.label)
-                    }
-                    
-                    if isLarge == false {
-                        Spacer(minLength: 12)
-                    }
-                    
-                    // --- VALUE
+                // LABELED CONTENT: icon and label on the left, value on the right (SwiftUI built-in)
+                LabeledContent {
                     Text(row.value)
-                        .multilineTextAlignment(isLarge ? .leading : .trailing)
+                } label: {
+                    Label(row.label, systemImage: row.icon)
                 }
                 .font(.headline)
                 .padding(.vertical, 6)
@@ -292,19 +261,8 @@ struct BookView: View {
     }
     
     /**
-     REASONS
-     Why the book was recommended: its place on the shelf's axis and which shelf books it connects to.
-     */
-    private func reasons(for recommendation: Recommendation) -> some View {
-        
-        VStack(alignment: .leading, spacing: 24) {
-            reasonSection("Reason for Recommendation", text: recommendation.reason)
-        }
-    }
-    
-    /**
      REASON SECTION
-     A heading with one reason under it, same layout as the synopsis. Hidden if the text is missing.
+     A heading with the reason under it, in an outlined card (same as the shelf's Shared Conflict). Hidden if the text is missing.
      */
     @ViewBuilder
     private func reasonSection(_ title: String, text: String?) -> some View {

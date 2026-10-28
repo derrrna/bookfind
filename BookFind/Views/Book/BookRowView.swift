@@ -31,9 +31,7 @@ struct BookRowView: View {
         //DYNAMIC TYPING
         // At accessibility sizes the cover and the icons stop sharing a line
         // with the title, which otherwise gets squeezed to one letter wide.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
+        let layout = AnyLayout.adaptive(isVertical: dynamicTypeSize.isAccessibilitySize)
         
         return layout {
             
@@ -47,8 +45,8 @@ struct BookRowView: View {
                     .font(.headline)
                     .foregroundStyle(Color.brandPrimary)
                 
-                if let authors = book.authors, authors.isEmpty == false {
-                    Text("By \(authors.joined(separator: ", ").capitalized)")
+                if let formattedAuthors = book.formattedAuthors {
+                    Text(formattedAuthors)
                         .font(.subheadline)
                         .foregroundStyle(Color.brandSecondaryText)
                 }

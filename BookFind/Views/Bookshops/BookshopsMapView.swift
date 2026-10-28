@@ -26,8 +26,10 @@ struct BookshopsMapView: View {
     // Selected location on the map
     @State private var mapSelectedLocationID: BookshopLocation.ID?
     
-    // Error handling
-    @State private var isShowingError = false
+    // Alert
+    @State private var alertTitle: String = ""
+    @State private var alertMessage: String = ""
+    @State private var isShowingAlert: Bool = false
     
     // 3. ENVIRONMENT
     // Reduce Motion setting: the card fades instead of sliding when it's on
@@ -47,7 +49,7 @@ struct BookshopsMapView: View {
                     coordinate: location.coordinate
                 )
                 .tag(location.id)
-                .tint(.brown)
+                .tint(Color.accentColor)
             }
             
             // --- CURRENT LOCATION OF USER
@@ -122,10 +124,10 @@ struct BookshopsMapView: View {
         }
         
         // ERROR ALERT
-        .alert("Unable to Open Maps", isPresented: $isShowingError) {
-            Button("Dismiss", role: .cancel) {}
+        .alert(alertTitle, isPresented: $isShowingAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
-            Text("Maps could not be opened for this bookshop.")
+            Text(alertMessage)
         }
     }
     
@@ -169,7 +171,9 @@ struct BookshopsMapView: View {
         )
         
         if !opened {
-            isShowingError = true
+            alertTitle = "Unable to Open Maps"
+            alertMessage = "Maps could not be opened for this bookshop."
+            isShowingAlert = true
         }
     }
 }
@@ -189,8 +193,6 @@ private struct LocationInfoCard: View {
     // ENVIRONMENT
     // User's current dynamic text size
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    // Dark mode uses the MyBookshelvesView colours (dark maroon card, elevated icon tile)
-    @Environment(\.colorScheme) private var colorScheme
     
     // DYNAMIC TYPE
     // Icon tile grows with the preferred text size, never < 44pt minimum touch target.
@@ -201,14 +203,14 @@ private struct LocationInfoCard: View {
         let isLarge = dynamicTypeSize.isAccessibilitySize
         
         // Icon beside the text, or above it at accessibility sizes
-        let layout = isLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
+        let layout = AnyLayout.adaptive(isVertical: isLarge)
         
         // Name beside the distance, or above it at accessibility sizes
-        let textLayout = isLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        let textLayout = AnyLayout.adaptive(
+            isVertical: isLarge,
+            vertical: VStackLayout(alignment: .leading, spacing: 2),
+            horizontal: HStackLayout(alignment: .firstTextBaseline, spacing: 8)
+        )
         
         return VStack(spacing: 12) {
             
@@ -218,7 +220,7 @@ private struct LocationInfoCard: View {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.headline)
                     .frame(width: min(iconTile, 72), height: min(iconTile, 72))
-                    .background(colorScheme == .dark ? Color.brandElevated : Color.brandSurfaceSecondary)
+                    .background(Color.iconTileBackground)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 
                 // At accessibility text sizes the distance moves below the name;
@@ -260,8 +262,7 @@ private struct LocationInfoCard: View {
         // Shadow sits on the background shape only, not on the card's content.
         .background(
             RoundedRectangle(cornerRadius: 16)
-                // Light: brand red. Dark: dark maroon page colour.
-                .fill(colorScheme == .dark ? Color.brandBackground : Color.brandSurface)
+                .fill(Color.headerBackground)
                 .shadow(radius: 4, y: 2)
         )
     }

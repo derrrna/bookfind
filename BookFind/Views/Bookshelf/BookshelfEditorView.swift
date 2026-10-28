@@ -22,9 +22,10 @@ struct BookshelfEditorView: View {
     // Bookshelf name
     @State private var bookshelfName: String = ""
     
-    // Error handling
-    @State private var isShowingError = false
-    @State private var errorMessage = ""
+    // Alert
+    @State private var alertTitle: String = ""
+    @State private var alertMessage: String = ""
+    @State private var isShowingAlert: Bool = false
     
     // 3. ENVIRONMENT
     @Environment(\.dismiss) private var dismiss
@@ -50,13 +51,11 @@ struct BookshelfEditorView: View {
         }
         
         // NAME ERROR ALERT
-        .alert(
-            shelf == nil ? "Cannot Create Bookshelf" : "Cannot Edit Bookshelf",
-            isPresented: $isShowingError
-        ) {
-            // the alert closes itself, so the button needs no action
+        .alert(alertTitle, isPresented: $isShowingAlert) {
             Button("OK", role: .cancel) {}
-        } message: { Text(errorMessage) }
+        } message: {
+            Text(alertMessage)
+        }
         
         // TITLE
         .navigationBarTitleDisplayMode(.inline)
@@ -100,17 +99,20 @@ struct BookshelfEditorView: View {
         
         let trimmedName = bookshelfName.trimmingCharacters(in: .whitespacesAndNewlines)
         
+        // Every error below uses the same title
+        alertTitle = shelf == nil ? "Cannot Create Bookshelf" : "Cannot Edit Bookshelf"
+        
         // Check if empty
         guard !trimmedName.isEmpty else {
-            isShowingError = true
-            errorMessage = "Bookshelf name cannot be empty."
+            alertMessage = "Bookshelf name cannot be empty."
+            isShowingAlert = true
             return
         }
         
         // Check if name is not past certain characters
         guard trimmedName.count <= 30 else {
-            isShowingError = true
-            errorMessage = "Bookshelf name too long. Limit to 30 characters."
+            alertMessage = "Bookshelf name too long. Limit to 30 characters."
+            isShowingAlert = true
             return
         }
         
@@ -121,8 +123,8 @@ struct BookshelfEditorView: View {
             .union(CharacterSet(charactersIn: "-'’"))
         
         guard trimmedName.unicodeScalars.allSatisfy({ allowedCharacters.contains($0) }) else {
-            errorMessage = "Bookshelf name can only use letters, numbers, spaces, hyphens and apostrophes."
-            isShowingError = true
+            alertMessage = "Bookshelf name can only use letters, numbers, spaces, hyphens and apostrophes."
+            isShowingAlert = true
             return
         }
         

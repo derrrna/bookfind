@@ -21,9 +21,10 @@ struct BookshopListView: View {
     // When the list was last successfully refreshed (shown under the list)
     @State private var lastRefreshed: Date?
     
-    // Error handling
-    @State private var errorMessage: String = ""
-    @State private var isShowingError: Bool = false
+    // Alert
+    @State private var alertTitle: String = ""
+    @State private var alertMessage: String = ""
+    @State private var isShowingAlert: Bool = false
     
     // Selection shared by the list and the map
     @State private var selectedLocationID: BookshopLocation.ID?
@@ -33,7 +34,6 @@ struct BookshopListView: View {
     private let searchService = BookshopSearch()
     
     // 2. ENVIRONMENT
-    @Environment(\.colorScheme) private var colorScheme
     
     // 3. VIEW
     var body: some View {
@@ -47,8 +47,8 @@ struct BookshopListView: View {
                     
                     ForEach(locations) { location in
                         BookshopRow(location: location)
-                            // CARD: shared list card style from AppTheme (same as the BookshelfView books)
-                            .listCard()
+                            // CARD: shared card row style from CardStyles (same as the BookshelfView books)
+                            .cardRowStyle()
                     }
                     
                 } header: {
@@ -57,24 +57,15 @@ struct BookshopListView: View {
                     // Tells the user the distances are from this time, hinting they can refresh
                     if let lastRefreshed, locations.isEmpty == false {
                         Text("Updated \(Self.refreshTimeFormatter.string(from: lastRefreshed)) (Pull down to refresh)")
-                            .font(.caption)
-                            .foregroundStyle(Color.brandSecondaryText)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            // keeps the normal capitalisation (grouped list headers default to uppercase)
-                            .textCase(nil)
-                            // lines up with the card edges
-                            .listRowInsets(.horizontal, 6)
+                            // CAPTION: shared section caption style from CardStyles
+                            .cardSectionCaption()
                     }
                 }
                 .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
             }
             .listStyle(.insetGrouped)
-            .listSectionSeparator(.hidden)
-            // VERTICAL: gap above the first section (same as BookshelfView)
-            .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
-            // gap between rows, so each row reads as its own card (same as BookshelfView)
-            .listRowSpacing(12)
-            .scrollContentBackground(.hidden)
+            // LIST LAYOUT: shared card list layout from CardStyles
+            .cardListLayout()
             
             // animation when the shops change after a refresh
             .animation(.default, value: locations.map(\.id))
@@ -99,8 +90,8 @@ struct BookshopListView: View {
                 }
             }
             
-            // TITLE, PANEL AND BACKGROUND: shared layout from AppTheme (same as MyBookshelvesView)
-            .brandListScreen(title: Text("Bookshops").bold())
+            // TITLE, PANEL AND BACKGROUND: shared layout from ListStyles (same as MyBookshelvesView)
+            .brandScreenLayout(title: Text("Bookshops").bold())
             
         // --- MAP VIEW
         } detail: {
@@ -121,10 +112,10 @@ struct BookshopListView: View {
         }
         
         // ERROR ALERT
-        .alert("Unable to Find Bookshops", isPresented: $isShowingError) {
-            Button("Dismiss", role: .cancel) {}
+        .alert(alertTitle, isPresented: $isShowingAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
-            Text(errorMessage)
+            Text(alertMessage)
         }
     }
     
@@ -167,8 +158,9 @@ struct BookshopListView: View {
             guard !Task.isCancelled else { return }
             
             // Location or search failed: show the error's message in the alert
-            errorMessage = error.localizedDescription
-            isShowingError = true
+            alertTitle = "Unable to Find Bookshops"
+            alertMessage = error.localizedDescription
+            isShowingAlert = true
             
             // Results from an earlier location no longer apply
             locations = []
