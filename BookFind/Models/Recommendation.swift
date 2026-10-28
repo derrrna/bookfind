@@ -8,7 +8,9 @@
 import Foundation
 import SwiftData
 
-// ENUMS
+/**
+ Represents the swipe state of a recommendation.
+ */
 enum SwipeState: String, CaseIterable, Identifiable, Codable {
     
     case liked
@@ -26,30 +28,29 @@ enum SwipeState: String, CaseIterable, Identifiable, Codable {
     }
     
 }
+
 /**
- RECOMMENDATION
- Represents a single book recommendation made by an AI
+ Represents a single book recommendation entity.
  */
 @Model
 final class Recommendation {
 
+    // Primary Key
     @Attribute(.unique) var id: UUID
-
     var createdAt: Date = Date()
     
-    // BOOK - The Google Book (converted to a Book). One recc = one book
+    // The book recommendation. One rec -> one book
     var book: Book
     
-    // BOOKSHELF - The bookshelf the recc belongs to. Many recc -> one bookshelf
+    // The bookshelf the recommendation belongs to. Many recc -> one bookshelf
     var bookshelf: Bookshelf?
 
-    // REASON: where it sits on the shelf's axis and which shelf books it links to (one merged field)
+    // Why it was recommended
     var reason: String?
+    
+    // Whether it has been liked/disliked/unswiped.
     var swipeState: SwipeState
 
-    /**
-     Initialiser
-     */
     init(
         id: UUID = UUID(),
         createdAt: Date = Date(),

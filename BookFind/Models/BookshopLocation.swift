@@ -9,8 +9,9 @@ import CoreLocation
 import Foundation
 
 /**
- BookshopLocation (one bookshop found by the search).
+ Represents a bookshop location.
  */
+//TODO: why is this a struct and not a model?
 struct BookshopLocation: Identifiable, Equatable {
    
     // INFORMATION

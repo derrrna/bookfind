@@ -14,7 +14,7 @@ import SwiftUI
 struct WishlistView: View {
     
     // 1. DATABASE
-    // Books query
+    // Books in database and sort by title.
     @Query(sort: \Book.title) private var books: [Book]
     
     // 2. ENVIRONMENT
@@ -61,13 +61,15 @@ struct WishlistView: View {
                         .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
                         .buttonStyle(.borderedProminent)
                         .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .circle)
+                        // MAGIC REPLACE: outline and filled star swap with the SF Symbols replace animation
+                        .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
                     }
                     // CARD: shared list card style from AppTheme
                     .listCard()
                 }
             } header: {
                 
-                // --- BOOK COUNT (right side of the header, same style as the Bookshops "Updated" line)
+                // --- BOOK COUNT
                 if wishlist.isEmpty == false {
                     // inflect makes the noun match the count (1 Book, 2 Books)
                     Text("^[\(wishlist.count) Book](inflect: true)")

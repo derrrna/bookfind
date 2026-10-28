@@ -211,6 +211,8 @@ struct BookView: View {
                     }
                     // VoiceOver can't see the star, so it hears the state instead
                     .accessibilityValue(book.wantToBuy ? "In wishlist" : "Not in wishlist")
+                    // MAGIC REPLACE: outline and filled star swap with the SF Symbols replace animation
+                    .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
                     .buttonBorderShape(.capsule)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)

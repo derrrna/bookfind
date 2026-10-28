@@ -8,19 +8,20 @@
 import Foundation
 import SwiftData
 
+/**
+ Represents a Book entity.
+ */
 @Model
 final class Book {
 
-    // My database's ID
+    // Primary Key
     @Attribute(.unique) var id: UUID
     
-    // Non-optional
-    var title: String
-    
-    // Google books ID.
-    // Nil for books added by hand, before the API exists.
+    // Google Books ID
     var googleId: String?
     
+    // Book Information
+    var title: String
     var authors: [String]?
     var isbn13: String?
     var coverImage: String?
@@ -28,9 +29,11 @@ final class Book {
     var pageCount: Int?
     var synopsis: String?
     var genres: [String]?
+    
+    // Wishlist
     var wantToBuy: Bool = false
     
-    // RELATIONSHIP TO BOOKSHELF
+    // RELATIONSHIP TO BOOKSHELF ENTITY
     @Relationship(inverse: \Bookshelf.books)
     var shelves: [Bookshelf] = []
     
@@ -60,7 +63,7 @@ final class Book {
         self.wantToBuy = wantToBuy
     }
     
-    // Builds a Book out of a Google Books search result
+    // TODO: why is this here Builds a Book out of a Google Books search result
     convenience init(googleBookData: GoogleBookData) {
 
         self.init(
@@ -76,7 +79,7 @@ final class Book {
         )
     }
 
-    // Duplicate check. Google ID first, then ISBN, then title and author
+    // TODO: why is this here. Duplicate check. Google ID first, then ISBN, then title and author
     func represents(_ googleBookData: GoogleBookData) -> Bool {
 
         if let googleId {

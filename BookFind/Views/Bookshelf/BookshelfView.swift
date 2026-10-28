@@ -54,6 +54,8 @@ struct BookshelfView: View {
     // Opening the book search (only after the shelf has room)
     @State private var isAddingBooks: Bool = false
     
+    // Opening recommendations
+    @State private var isFindingRecommendations: Bool = false
     
     // 3. ENVIRONMENT
     @Environment(\.modelContext) private var modelContext
@@ -127,6 +129,8 @@ struct BookshelfView: View {
                                     }
                                 }
                                 .accessibilityLabel(recommendation.swipeState == .liked ? "Unlike recommendation" : "Like recommendation")
+                                // BOUNCE: the heart bounces once each time it is liked or unliked
+                                .symbolEffect(.bounce, value: recommendation.swipeState == .liked)
                                 .buttonStyle(.borderedProminent)
                                 .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .circle)
                                 
@@ -181,11 +185,15 @@ struct BookshelfView: View {
                     }
 
                     // --- GENERATE RECOMMENDATIONS BUTTON
-                    NavigationLink {
-                        RecommendationsView(shelf: shelf)
+                    // A button that opens RecommendationsView through navigationDestination (same as the Add button)
+                    Button {
+                        isFindingRecommendations = true
                     } label: {
-                        // text first, symbol after, in one line
-                        Text("Find \(Image(systemName: "magnifyingglass"))")
+                        // text first, symbol after
+                        HStack(spacing: 4) {
+                            Text("Find")
+                            Image(systemName: "magnifyingglass")
+                        }
                     }
                     .accessibilityLabel("Find recommendations")
                     .buttonBorderShape(.roundedRectangle)
@@ -233,6 +241,8 @@ struct BookshelfView: View {
                                 }
                             }
                             .accessibilityLabel(book.wantToBuy ? "Remove from wishlist" : "Add to wishlist")
+                            // MAGIC REPLACE: outline and filled symbol swap with the SF Symbols replace animation
+                            .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .circle)
                         }
@@ -284,8 +294,11 @@ struct BookshelfView: View {
                             isAddingBooks = true
                         }
                     } label: {
-                        // text first, symbol after, in one line
-                        Text("Add \(Image(systemName: "plus"))")
+                        // text first, symbol after
+                        HStack(spacing: 4) {
+                            Text("Add")
+                            Image(systemName: "plus")
+                        }
                     }
                     .accessibilityLabel("Add books")
                     .buttonBorderShape(.roundedRectangle)
@@ -326,7 +339,8 @@ struct BookshelfView: View {
                 Button {
                     isEditingShelf = true
                 } label: {
-                    Image(systemName: "square.and.pencil")
+                    // EDIT ICON: pencil, the SF Symbol listed for Rename
+                    Image(systemName: "pencil")
                         .foregroundStyle(.white)
                 }
                 .buttonBorderShape(.circle)
@@ -359,6 +373,11 @@ struct BookshelfView: View {
         // BOOK SEARCH (opened by the Add button)
         .navigationDestination(isPresented: $isAddingBooks) {
             SearchBooksView(shelf: shelf)
+        }
+        
+        // RECOMMENDATIONS (opened by the Find button)
+        .navigationDestination(isPresented: $isFindingRecommendations) {
+            RecommendationsView(shelf: shelf)
         }
         
         // SHELF FULL ALERT
