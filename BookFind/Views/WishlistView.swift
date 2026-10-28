@@ -71,6 +71,7 @@ struct WishlistView: View {
                 if wishlist.isEmpty == false {
                     // inflect makes the noun match the count (1 Book, 2 Books)
                     Text("^[\(wishlist.count) Book](inflect: true)")
+                        .font(.caption)
                         .foregroundStyle(Color.brandSecondaryText)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         // keeps the normal capitalisation (grouped list headers default to uppercase)

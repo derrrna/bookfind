@@ -57,6 +57,7 @@ struct BookshopListView: View {
                     // Tells the user the distances are from this time, hinting they can refresh
                     if let lastRefreshed, locations.isEmpty == false {
                         Text("Updated \(Self.refreshTimeFormatter.string(from: lastRefreshed)) (Pull down to refresh)")
+                            .font(.caption)
                             .foregroundStyle(Color.brandSecondaryText)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             // keeps the normal capitalisation (grouped list headers default to uppercase)
@@ -187,15 +188,30 @@ private struct BookshopRow: View {
     // INPUT
     let location: BookshopLocation
     
+    // ENVIRONMENT
+    //DYNAMIC TYPING
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     var body: some View {
         
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        
         //DYNAMIC TYPING
-        // Name and "View in Map" stay side by side at every text size; the name wraps instead.
-        HStack(spacing: 4) {
+        // "View in Map" sits beside the shop, or underneath it at accessibility sizes
+        let layout = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 4))
+        
+        // Distance under the name, or to the right of it at accessibility sizes
+        let textLayout = isLarge
+            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+        
+        return layout {
             
             Label {
                 
-                VStack(alignment: .leading, spacing: 2) {
+                textLayout {
                     
                     // --- LOCATION NAME
                     Text(location.title)
