@@ -9,31 +9,28 @@ import SwiftUI
 
 /**
  BookCoverView (cover image of a book).
- Fills whatever width its parent gives it and works out its own height from the
- aspect ratio, so callers size it with .frame(width:) or .containerRelativeFrame.
  */
 struct BookCoverView: View {
 
-    // 1. INPUT
+    // Book url string.
     let urlString: String?
+    
     // Width divided by height. Default is a 2:3 book cover.
     var aspectRatio: CGFloat = 2.0 / 3.0
     var cornerRadius: CGFloat = 4
     var fillsFrame: Bool = true
     
-    // 2. VIEW
     var body: some View {
         
         // --- BACKGROUND SHAPE
-        // Sets the cover's size from the aspect ratio. The image goes in an
-        // overlay, so a filled image can't push the cover bigger than this.
-        //TODO: change to asset
         RoundedRectangle(cornerRadius: cornerRadius)
+        
             .fill(.clear)
             .aspectRatio(aspectRatio, contentMode: .fit)
+        
+            // --- COVER IMAGE (as overlay)
             .overlay {
             
-                // --- COVER IMAGE
                 if let url {
                     AsyncImage(url: url) { phase in
                         switch phase {
@@ -56,12 +53,11 @@ struct BookCoverView: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            // LIFTED SHADOW (light only): shared values from CardShadow in CardStyles
+            // LIFTED SHADOW (light mode only)
             .cardShadow()
     }
     
     /**
-     URL
      The cover link as a URL, or nil if it is missing or invalid.
      */
     private var url: URL? {
@@ -70,8 +66,7 @@ struct BookCoverView: View {
     }
     
     /**
-     PLACEHOLDER
-     Shown when there is no cover or it fails to load.
+     Placeholder shown when there is no cover or it fails to load.
      */
     private var placeholder: some View {
         ZStack {
@@ -79,9 +74,6 @@ struct BookCoverView: View {
                 .fill(Color.brandSurfaceSecondary)
             
             Image(systemName: "book.closed")
-                //DYNAMIC TYPING
-                // Fits the cover's width, then shrinks to 40% of it, so the
-                // icon always scales with the cover without needing its size.
                 .resizable()
                 .scaledToFit()
                 .scaleEffect(0.4)

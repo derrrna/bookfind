@@ -13,11 +13,8 @@ import SwiftUI
  */
 struct SearchBooksView: View {
     
-    // 1. INPUT
     // The shelf the results get added to
     let shelf: Bookshelf
-    
-    // 2. STATE VARIABLES
     
     // Search
     @State private var searchText: String = ""
@@ -29,6 +26,8 @@ struct SearchBooksView: View {
     // Selected books are stored in full (not just their IDs), so they survive a new search
     @State private var selectedBooks: [GoogleBookData] = []
     @State private var isShowingSelectedSheet: Bool = true
+    
+    //TODO: why is this here. other options?
     @State private var sheetDetent: PresentationDetent = Self.collapsedSheetDetent
     
     // Error handling
@@ -37,12 +36,10 @@ struct SearchBooksView: View {
     // Google Books search
     private let bookSearch = BookSearch()
     
-    // 3. ENVIRONMENT
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     
-    // 4. CONSTANTS
-    
+    //TODO: why is this here. other options?
     // Sheet
     // smallest sheet height, the strip that sits at the bottom
     private static let collapsedSheetDetent: PresentationDetent = .height(100)
@@ -75,14 +72,12 @@ struct SearchBooksView: View {
                         ContentUnavailableView.search(text: searchText)
                     }
                 }
-                // clear row, so the empty state sits on the page background, not a white card
                 .listRowBackground(Color.clear)
 
             }
             
             // --- AVAILABLE BOOKS
             else {
-                
                 Section {
                     ForEach(availableResults) { result in
                         resultRow(for: result, isSelected: false)
@@ -90,7 +85,6 @@ struct SearchBooksView: View {
                 } header: {
                     Text("Search Results")
                         .foregroundStyle(Color.brandPrimary)
-                        // header lines up with the card edges instead of the text inside the rows
                         .listRowInsets(.horizontal, 0)
                         .padding(.bottom, ListLayout.headerToListSpacing)
                 }
@@ -102,11 +96,7 @@ struct SearchBooksView: View {
         
         // animates selected books fading out of Available
         .animation(.default, value: selectedBooks)
-        
-        // VERTICAL: gap between the navigation bar and the first section
         .contentMargins(.top, ListLayout.topSpacing, for: .scrollContent)
-        
-        // BACKGROUND
         .background(Color.brandBackground)
         .scrollContentBackground(.hidden)
         
@@ -130,7 +120,6 @@ struct SearchBooksView: View {
         .toolbar {
             
             // --- SEARCH TOOL (placement)
-            // same as MyBookshelvesView: search sits top right as a button
             DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
         }
         
@@ -147,9 +136,9 @@ struct SearchBooksView: View {
         }
         
         // SELECTED BOOKS SHEET
-        // Stays at the bottom and pulls up (like Apple Maps), the page behind stays usable.
         .sheet(isPresented: $isShowingSelectedSheet) {
             selectedBooksSheet
+                //TODO: why not just a normal dismiss
                 .interactiveDismissDisabled()
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationDetents([Self.collapsedSheetDetent, .medium, .large], selection: $sheetDetent)
@@ -157,6 +146,7 @@ struct SearchBooksView: View {
         
     }
     
+    //TODO: move this out into a new structure?
     /**
      SELECTED BOOKS SHEET
      The pull-up sheet: the Add button, then the selected books. Tapping a book here unselects it.
@@ -248,7 +238,7 @@ struct SearchBooksView: View {
         return Button {
             toggleSelection(for: result)
         } label: {
-            SearchBookRow(
+            SearchBookRowView(
                 result: result,
                 isSelected: isSelected,
                 isAlreadyOnShelf: isAlreadyOnShelf
@@ -281,6 +271,7 @@ struct SearchBooksView: View {
         searchResults.removeAll()
         didSearchFail = false
         
+        // Check query isn't empty
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         
         guard query.isEmpty == false else {
@@ -288,6 +279,7 @@ struct SearchBooksView: View {
             return
         }
         
+        // Run the search
         isLoading = true
         
         searchTask = Task {
@@ -304,6 +296,7 @@ struct SearchBooksView: View {
             } catch {
                 // shown on screen as the error state, the detail is printed for debugging
                 didSearchFail = true
+                //TODO: might be best to make this an alert
                 print("search failed:", error.localizedDescription)
             }
         }
@@ -326,99 +319,9 @@ struct SearchBooksView: View {
             }
         }
         
-        leavePage()
-    }
-    
-    /**
-     LEAVE PAGE
-     Closes the selected books sheet first, then goes back to the bookshelf.
-     */
-    private func leavePage() {
         isShowingSelectedSheet = false
         dismiss()
-    }
-}
-
-// ADDITIONAL
-
-
-/**
- Display of a single book as a search result.
- */
-private struct SearchBookRow: View {
-    
-    // INPUT
-    let result: GoogleBookData
-    let isSelected: Bool
-    let isAlreadyOnShelf: Bool
-    
-    // ENVIRONMENT
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
-    // DYNAMIC TYPE
-    // Cover starts at 40 and scales relative to headline size, same as BookRowView.
-    @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 40
-    
-    var body: some View {
         
-        //DYNAMIC TYPING
-        // At accessibility sizes the cover, details and icon stack instead of sharing a line, same as BookRowView.
-        let layout = AnyLayout.adaptive(
-            isVertical: dynamicTypeSize.isAccessibilitySize,
-            horizontal: HStackLayout(alignment: .top, spacing: 12)
-        )
-        
-        return layout {
-            
-            // --- BOOK COVER
-            // same size as the rows in BookshelfView (BookRowView)
-            BookCoverView(urlString: result.coverImage)
-                .frame(width: min(coverWidth, 72))
-            
-            // --- BOOK DETAILS
-            VStack(alignment: .leading, spacing: 4) {
-                
-                Text(result.title)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                
-                Text("Authors: \(authorText)")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.brandSecondaryText)
-                
-                Text("Published \(publishDateText)")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.brandSecondaryText)
-            }
-            //DYNAMIC TYPING
-            // Takes the leftover width instead of a Spacer, so the same children work in a row and in a column.
-            .frame(maxWidth: .infinity, alignment: .leading)
-            
-            // --- SELECTION ICON
-            if isAlreadyOnShelf {
-                // greyed out like a disabled button, since it can't be selected again
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.tertiary)
-            } else {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.brandSecondaryText)
-            }
-        }
     }
     
-    /**
-     AUTHOR TEXT
-     Authors joined into one line, or a fallback if there are none.
-     */
-    private var authorText: String {
-        result.authors?.joined(separator: ", ") ?? "Unknown author"
-    }
-    
-    /**
-     PUBLISH DATE TEXT
-     Publish date, or a fallback if there is none.
-     */
-    private var publishDateText: String {
-        result.publishDate ?? "Unknown publication date"
-    }
 }

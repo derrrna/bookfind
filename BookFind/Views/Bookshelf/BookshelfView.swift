@@ -9,14 +9,11 @@ import SwiftData
 import SwiftUI
 
 /**
- BookshelfView (a single bookshelf and its books).
+ BookshelfView (a single bookshelf and its books, recommendations).
  */
 struct BookshelfView: View {
     
-    // 1. INPUT
     let shelf: Bookshelf
-    
-    // 2. STATE VARIABLES
     
     // Editing shelf
     @State private var isEditingShelf: Bool = false
@@ -36,13 +33,13 @@ struct BookshelfView: View {
     // Opening recommendations
     @State private var isFindingRecommendations: Bool = false
     
-    // 3. ENVIRONMENT
+    // Dynamic typing
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
-    // 4. VIEW
     var body: some View {
         
-        // ROW LAYOUT: book row and its button side by side, or stacked with the button underneath at accessibility text sizes
+        // ROW LAYOUT: book row and its button side by side,
+        // or stacked with the button underneath at accessibility text sizes
         let rowLayout = AnyLayout.adaptive(
             isVertical: dynamicTypeSize.isAccessibilitySize,
             vertical: VStackLayout(alignment: .leading, spacing: 12)
@@ -59,14 +56,15 @@ struct BookshelfView: View {
                     } description: {
                         Text("Generated recommendations will appear here.")
                     }
-                    // WIDTH: card drawn inside the row with no side insets, so it runs from
-                    // where the header text starts to where the Find button ends
                     .background { CardBackgroundView() }
                     .cardAlignedInsets()
                     .listRowBackground(Color.clear)
+                    
                 }
+                
                 else {
                     
+                    // Shows the shelf's shared conflict. Uses card styling
                     LabeledContent {
                         Text(formattedAxis)
                             .font(.callout)
@@ -76,9 +74,6 @@ struct BookshelfView: View {
                             .foregroundStyle(.brandPrimary)
                             .font(.headline)
                     }
-
-                    // CARD: drawn inside the row (like the other cards) so the list does not clip its edges
-                    // shared style from CardStyles (also used by BookView's Reason for Recommendation)
                     .outlinedCard()
                     .cardRowInsets()
                     
@@ -86,9 +81,7 @@ struct BookshelfView: View {
                         
                         VStack(spacing: 12) {
                             
-                            // ACCESSIBILITY SIZES: button moves under the title and author
                             rowLayout {
-                                
                                 // --- BOOK ROW
                                 NavigationLink {
                                     BookView(recommendation: recommendation)
@@ -105,10 +98,9 @@ struct BookshelfView: View {
                                 ) {
                                     recommendation.swipeState = recommendation.swipeState == .liked ? .unswiped : .liked
                                 }
-                                
                             }
                             
-                            // ADD TO BOOKS
+                            // ADD REC TO BOOKSHELF
                             Button {
                                 addToShelf(recommendation: recommendation)
                             } label: {
@@ -117,17 +109,16 @@ struct BookshelfView: View {
                                     Text("Add to Shelf")
                                 }
                                 .foregroundStyle(.white)
-                                // FULL WIDTH: stretches the capsule across the card
                                 .frame(maxWidth: .infinity)
                             }
                             .accessibilityLabel("Add to bookshelf")
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.roundedRectangle)
                         }
-                        // CARD: shared card row style from CardStyles (also used by Wishlist and Bookshops)
                         .cardRowStyle()
-                        // DISLIKE
                         .listRowSeparator(.hidden)
+                        
+                        // DISLIKE
                         .swipeActions(edge: .trailing) {
                             Button {
                                 recommendationToDelete = recommendation
@@ -158,9 +149,7 @@ struct BookshelfView: View {
                 }
             }
             .headerProminence(.increased)
-            // HORIZONTAL: how far the card and header sit from the screen edges
             .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
-            
             
             // --- BOOKS
             Section {
@@ -169,8 +158,7 @@ struct BookshelfView: View {
                 if !shelf.books.isEmpty {
                     
                     ForEach(shelf.books) { book in
-                    
-                        // ACCESSIBILITY SIZES: button moves under the title and author
+                
                         rowLayout {
                         
                             // --- BOOK ROW
@@ -179,7 +167,7 @@ struct BookshelfView: View {
                             } label: {
                                 BookRowView(book: book)
                             }
-                        
+                
                             // --- WANT TO BUY BUTTON
                             ToggleIconButton(
                                 title: "Wishlist",
@@ -190,10 +178,10 @@ struct BookshelfView: View {
                                 book.wantToBuy.toggle()
                             }
                         }
-                
-                        // CARD: shared card row style from CardStyles (also used by Wishlist and Bookshops)
                         .cardRowStyle()
                         .listRowSeparator(.hidden)
+                        
+                        // DELETE BOOK (swipe)
                         .swipeActions(edge: .trailing) {
                             Button {
                                 bookToDelete = book
@@ -215,7 +203,6 @@ struct BookshelfView: View {
                     } description: {
                         Text("Books you have added will appear here.")
                     }
-                    // WIDTH: same as the No Recommendations card, lined up with the header
                     .background { CardBackgroundView() }
                     .cardAlignedInsets()
                     .listRowBackground(Color.clear)
@@ -224,7 +211,7 @@ struct BookshelfView: View {
             } header: {
                 
                 // --- ADD BOOKS BUTTON
-                // A button, not a NavigationLink, so a full shelf shows the alert instead of opening search
+                // Button not a NavigationLink, so full shelf shows alert and doesn't open shelf
                 SectionHeaderButton(
                     title: "Bookshelf",
                     buttonTitle: "Add",
@@ -239,15 +226,11 @@ struct BookshelfView: View {
                 }
             }
             .headerProminence(.increased)
-            // HORIZONTAL: how far the card and header sit from the screen edges
             .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)
 
             
         }
-        // LIST LAYOUT: shared card list layout from CardStyles
         .cardListLayout()
-        
-        // BACKGROUND
         .background(Color.screenBackground)
         
         // TITLES
@@ -262,7 +245,6 @@ struct BookshelfView: View {
                 Button {
                     isEditingShelf = true
                 } label: {
-                    // EDIT ICON: pencil, the SF Symbol listed for Rename
                     Image(systemName: "pencil")
                         .foregroundStyle(.white)
                 }
@@ -308,30 +290,27 @@ struct BookshelfView: View {
     }
     
     /**
-     DISLIKE
-     Marks a recommendation as disliked. It stays saved but drops out of the shelf's visibleRecommendations, so the list hides it.
+     Marks a recommendation as disliked.
+     Stays saved but drops out of the shelf's visibleRecommendations, so the list hides it.
      */
     private func dislike(_ recommendation: Recommendation) {
         recommendation.swipeState = .dislike
     }
 
     /**
-     FORMATTED AXIS
      The shelf's axis with "vs." in bold.
      */
+    //TODO: move into Bookshelf?
     private var formattedAxis: AttributedString {
         
         var axis = AttributedString(shelf.recommendationAxis)
-        
         if let range = axis.range(of: "vs.") {
             axis[range].inlinePresentationIntent = .stronglyEmphasized
         }
-        
         return axis
     }
     
     /**
-     SHOW SHELF FULL ALERT
      Shared by the Add button and a recommendation's Add to Shelf.
      */
     private func showShelfFullAlert() {
@@ -343,12 +322,12 @@ struct BookshelfView: View {
     }
     
     /**
-     ADD TO SHELF
-     Moves a recommended book onto the shelf and removes it from the recommendations. Shows an alert if the shelf is full.
+     Moves a recommended book onto the shelf and removes it from the recommendations.
+     Shows an alert if the shelf is full.
      */
     private func addToShelf(recommendation: Recommendation) {
         
-        // FULL: nothing is added and the recommendation stays
+        // Check that it's not full first
         guard shelf.addRecommendedBook(recommendation: recommendation) else {
             showShelfFullAlert()
             return
@@ -356,11 +335,10 @@ struct BookshelfView: View {
     }
     
     /**
-     CONFIRM DELETE
      Runs the delete the alert confirmed, then clears what was waiting to be deleted.
      */
     private func confirmDelete() {
-        // ANIMATION: the row slides out of the list once the alert confirms
+        // ANIMATION: Fixes issue with the swipeAction removing animation
         withAnimation {
             if let bookToDelete {
                 shelf.removeBook(book: bookToDelete)
@@ -373,8 +351,8 @@ struct BookshelfView: View {
     }
     
     /**
-     CLEAR DELETE TARGETS
-     Empties both, so the next alert is not mistaken for a delete confirmation.
+     Clears delete targets for either a book or recommendation
+     so the next alert is not mistaken for a delete confirmation.
      */
     private func clearDeleteTargets() {
         bookToDelete = nil

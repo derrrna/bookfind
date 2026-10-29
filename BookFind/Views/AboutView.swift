@@ -8,11 +8,10 @@
 import SwiftUI
 
 /**
- AboutView (student details and acknowledgements).
+ AboutView.
  */
 struct AboutView: View {
     
-    // 1. VIEW
     var body: some View {
         
         List {
@@ -23,7 +22,7 @@ struct AboutView: View {
             LabeledContent("Acknowledgements", value: "TBD")
             
         }
-        .navigationTitle("About Page")
+        .navigationTitle("About")
         
     }
 }

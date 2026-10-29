@@ -8,8 +8,6 @@
 import SwiftData
 import SwiftUI
 
-// ENUMS
-
 /**
  The sort options for bookshelves.
  */
@@ -35,9 +33,7 @@ enum SortOptions: String, CaseIterable, Identifiable {
  */
 struct MyBookshelvesView: View {
     
-    // 1. STATE VARIABLES
-    
-    // Filter & Sort
+    // Sort and search
     @State private var searchText: String = ""
     @State private var isSearchPresented: Bool = false
     @State private var sortOption: SortOptions = .date
@@ -53,16 +49,14 @@ struct MyBookshelvesView: View {
     @State private var alertMessage: String = ""
     @State private var isShowingAlert: Bool = false
 
-    // 2. DATABASE
     // Bookshelves query
     @Query private var shelves: [Bookshelf]
 
-    // 3. ENVIRONMENT
+    // Dynamic typing + database
     @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
-    // 4. VIEW
     var body: some View {
         
         List {
@@ -78,7 +72,6 @@ struct MyBookshelvesView: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .labelsHidden()
             .listRowBackground(Color.clear)
-            // LANDSCAPE: less space above the picker
             .listRowInsets(.init(top: verticalSizeClass == .compact ? 4 : 16, leading: 24, bottom: verticalSizeClass == .compact ? 4 : 8, trailing: 24))
             .listRowSeparator(.hidden)
             .pickerStyle(.menu)
@@ -97,8 +90,7 @@ struct MyBookshelvesView: View {
                     .listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
                     .listRowSeparator(.hidden)
                 
-                    // deleting bookshelf (opens the alert, nothing is deleted yet)
-                    // A plain swipe button, not onDelete, so the row is not removed before the user confirms.
+                    // DELETE BOOKSHELF (swipe). Not .destructive because wanted to use trash icon
                     .swipeActions(edge: .trailing) {
                         Button {
                             shelfToDelete = shelf
@@ -134,8 +126,6 @@ struct MyBookshelvesView: View {
                 }
             }
         }
-        
-        // TITLE, PANEL AND BACKGROUND: shared layout from ListStyles (also used by Wishlist and Bookshops)
         .brandScreenLayout(title: Text("Your \(Text("Bookshelves").bold())"))
         
         // --- TOOLBAR
@@ -153,13 +143,11 @@ struct MyBookshelvesView: View {
                 .buttonStyle(.borderedProminent)
             }
             
-            // --- SEARCH TOOL (placement)
+            // --- SEARCH TOOL (placement in toolbar)
             DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
         }
         
         // SEARCHBAR
-        // short prompt at accessibility sizes so it does not fill the whole field
-        // isPresented: the screen owns whether search is open, so the X can close it
         .searchable(
             text: $searchText,
             isPresented: $isSearchPresented,
@@ -227,9 +215,7 @@ struct MyBookshelvesView: View {
      Note: Books that only belong to the shelf that will be deleted will also be removed completely.
      */
     private func deleteShelf(_ shelf: Bookshelf) {
-        
-        // Books only on this shelf + user doesn't want to buy get deleted with it
-        // (removeBook uses the same rule as deleting one book, copied first so the list isn't changed while looping over it)
+
         let booksOnShelf = shelf.books
         
         for book in booksOnShelf {
@@ -237,7 +223,6 @@ struct MyBookshelvesView: View {
         }
         
         modelContext.delete(shelf)
-        
         shelfToDelete = nil
     }
 }

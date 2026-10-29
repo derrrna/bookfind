@@ -7,26 +7,21 @@
 
 import SwiftUI
 
-
 /**
- BOOKSHELF CARD
  Represents what a single bookshelf looks like on the list.
+ 
  */
 struct BookshelfRowView: View {
 
-    // INPUT
     let shelf: Bookshelf
     
-    // ENVIRONMENT
+    // Dynamic Typing
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
-    // DYNAMIC TYPE
-    // Cover resizes relative to headline size.
     @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 70
 
     var body: some View {
 
-        // Dynamic typing - change to VStack if accessibility size
+        // Change to VStack if accessibility size
         let layout = AnyLayout.adaptive(isVertical: dynamicTypeSize.isAccessibilitySize)
 
         return layout {
@@ -39,7 +34,6 @@ struct BookshelfRowView: View {
             .frame(width: min(coverWidth, 110))
 
             // --- BOOKSHELF INFORMATION
-            //TODO: check text sizing .font(?)
             VStack(alignment: .leading, spacing: 4) {
                 Text(shelf.name)
                     .font(.title3.bold())
@@ -55,26 +49,26 @@ struct BookshelfRowView: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.brandOnSurface)
             }
-            //DYNAMIC TYPING
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         
-        // THE BLURRED BACKGROUND
+        // BLURRED BACKGROUND
         .background {
             if let coverURL {
+                
                 AsyncImage(url: coverURL) { image in
                     image.resizable().scaledToFill()
                         // CONTRAST: 54% black keeps white text at 4.5:1 or more, even on a pure white cover
                         .overlay(Color.black.opacity(0.54))
                 } placeholder: {
-                    // same as the no-cover background, so the cream text stays readable while loading
                     noCoverBackground
                 }
                 .scaleEffect(1.4)
                 .blur(radius: 25)
                 .shadow(radius: 4, y: 3)
+                
             } else {
                 noCoverBackground
             }
@@ -83,15 +77,14 @@ struct BookshelfRowView: View {
     }
     
     /**
-     NO COVER BACKGROUND
+     If there is currently no book image.
      */
     private var noCoverBackground: Color {
         Color.shelfCardBackground
     }
     
     /**
-     COVER URL
-     This grabs the cover image of the first book in the bookshelf.
+     Grabs the cover image of the first book in the bookshelf.
      */
     private var coverURL: URL? {
         guard let cover = shelf.books.first?.coverImage else { return nil }

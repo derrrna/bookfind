@@ -10,19 +10,16 @@ import SwiftUI
 /**
  SECTION HEADER BUTTON
  A list section header: title on the left, a text + symbol button on the right.
- ACCESSIBILITY SIZES: the button moves under the title.
- The title's font comes from the section's headerProminence.
+ Used for 'Bookshelf + Add' and 'Recommendations + Find'
  */
 struct SectionHeaderButton: View {
     
-    // INPUT
     let title: String
     let buttonTitle: String
     let systemImage: String
     let accessibilityLabel: String
     let action: () -> Void
     
-    // ENVIRONMENT
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
@@ -43,8 +40,8 @@ struct SectionHeaderButton: View {
                 Spacer()
             }
             
+            // Either the find or add action
             Button(action: action) {
-                // text first, symbol after
                 HStack(spacing: 4) {
                     Text(buttonTitle)
                     Image(systemName: systemImage)
@@ -54,9 +51,7 @@ struct SectionHeaderButton: View {
             .buttonBorderShape(.roundedRectangle)
             .buttonStyle(.borderedProminent)
         }
-        // header lines up with the card edges instead of the text inside the rows
         .cardAlignedInsets()
-        // VERTICAL: gap between the header and the card below it
         .padding(.bottom, ListLayout.headerToListSpacing)
     }
 }

@@ -8,25 +8,21 @@
 import SwiftUI
 
 /**
- BOOKSHOP ROW
  Displays a single bookshop location.
  */
 struct BookshopRow: View {
     
-    // INPUT
     let location: BookshopLocation
     
-    // DYNAMIC TYPING
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
         
         let isLarge = dynamicTypeSize.isAccessibilitySize
         
-        //DYNAMIC TYPING
-        // "View in Map" sits beside the shop, or underneath it at accessibility sizes
+        // DYNAMIC TYPING
+        // "View in Map" beside the shop or underneath it at accessibility sizes
         let layout = AnyLayout.adaptive(isVertical: isLarge, horizontal: HStackLayout(spacing: 4))
-        
         // Distance under the name, or to the right of it at accessibility sizes
         let textLayout = isLarge
             ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
@@ -43,25 +39,21 @@ struct BookshopRow: View {
                         .font(.headline)
                     
                     // --- DISTANCE AWAY
-                    Text(location.distanceAwayText)
+                    Text(location.formattedDistance)
                         .font(.subheadline)
                         .foregroundStyle(Color.brandSecondaryText)
                         .monospacedDigit()
                 }
                 
             } icon: {
-                
-                // --- LOCATION ICON
                 Image(systemName: "mappin.and.ellipse")
             }
-            //DYNAMIC TYPING
             .frame(maxWidth: .infinity, alignment: .leading)
             
-            // --- VIEW IN MAP
+            // --- VIEW IN MAP TEXT
             HStack(spacing: 4) {
-                
+            
                 Text("View in Map")
-                
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
             }

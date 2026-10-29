@@ -15,6 +15,7 @@ import FirebaseAppCheck
 struct BookFindApp: App {
     
     init() {
+        
         // NAVBAR CUSTOM THEME
         NavigationBarTheme.apply()
 

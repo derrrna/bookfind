@@ -8,6 +8,9 @@
 import SwiftUI
 import SwiftData
 
+
+//TODO: needs major revamp while recommendations being generated.
+
 /**
  RecommendationsView (generates and lists a shelf's book recommendations).
  */

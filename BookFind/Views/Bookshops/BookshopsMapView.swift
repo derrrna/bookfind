@@ -13,34 +13,30 @@ import SwiftUI
  */
 struct BookshopsMapView: View {
     
-    // 1. INPUT
     let locations: [BookshopLocation]
-    // Selected location shared with the list
+    
+    // Selected location shared with BookshopsListView (popup)
     @Binding var selectedLocationID: BookshopLocation.ID?
     
-    // 2. STATE VARIABLES
+    // Selected location on the actual map
+    @State private var mapSelectedLocationID: BookshopLocation.ID?
     
     // Map camera
     @State private var cameraPosition: MapCameraPosition = .automatic
-    
-    // Selected location on the map
-    @State private var mapSelectedLocationID: BookshopLocation.ID?
     
     // Alert
     @State private var alertTitle: String = ""
     @State private var alertMessage: String = ""
     @State private var isShowingAlert: Bool = false
     
-    // 3. ENVIRONMENT
     // Reduce Motion setting: the card fades instead of sliding when it's on
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
-    // 4. VIEW
     var body: some View {
         
         Map(position: $cameraPosition, selection: $mapSelectedLocationID) {
             
-            // --- BOOKSHOP LOCATIONS
+            // --- BOOKSHOP LOCATIONS MARKER
             ForEach(locations) { location in
                 
                 Marker(
@@ -63,29 +59,25 @@ struct BookshopsMapView: View {
             MapUserLocationButton()
         }
         
-        // NOTE: the tab bar cannot be hidden here while Bookshops is a
-        // NavigationSplitView, because hiding it on the detail column also
-        // hides it on the list column. Revisit if this becomes a NavigationStack.
         
-        // ANNOTATION CARD
+        // LOCATION INFO CARD
         .safeAreaInset(edge: .bottom) {
             
-            // The ZStack stays in place so the card has somewhere to animate in and out of
             ZStack {
                 if let selectedLocation {
                     LocationInfoCard(
                         location: selectedLocation,
                         onOpenInMaps: { openInMaps(selectedLocation) }
                     )
-                    // TEXT SIZE CAP: grows up to the first accessibility size, then stops,
-                    // so the card stays a card on the map instead of covering it
+                    // SIZE CAP: grows up to the first accessibility size. otherwise covers entire map
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    // TODO: measured off the mockup. The system tab bar's width
-                    // is not exposed, so this inset is hardcoded.
+                    // TODO: measured off the mockup. The system tab bar's width is not exposed, so this inset is hardcoded.
                     .padding(.horizontal, 54)
                     .padding(.bottom, 8)
+                    
                     // A new shop counts as a new card, so switching shops animates too
                     .id(selectedLocation.id)
+    
                     // Slides up from the bottom edge and fades in (fade only with Reduce Motion)
                     .transition(
                         reduceMotion
@@ -144,10 +136,11 @@ struct BookshopsMapView: View {
      Repositions the camera on the specified location.
      */
     private func focus(on location: BookshopLocation) {
+        
+        //TODO: do more zoom
         cameraPosition = .region(
             MKCoordinateRegion(
                 center: location.coordinate,
-                // 300m across: close enough to see the surrounding streets
                 latitudinalMeters: 300,
                 longitudinalMeters: 300
             )
@@ -169,95 +162,5 @@ struct BookshopsMapView: View {
             alertMessage = "Maps could not be opened for this bookshop."
             isShowingAlert = true
         }
-    }
-}
-
-// ADDITIONAL
-
-/**
- LOCATION INFO CARD
- Card shown for the selected bookshop.
- */
-private struct LocationInfoCard: View {
-    
-    // INPUT
-    let location: BookshopLocation
-    let onOpenInMaps: () -> Void
-    
-    // ENVIRONMENT
-    // User's current dynamic text size
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
-    // DYNAMIC TYPE
-    // Icon tile grows with the preferred text size, never < 44pt minimum touch target.
-    @ScaledMetric(relativeTo: .headline) private var iconTile: CGFloat = 44
-    
-    var body: some View {
-    
-        let isLarge = dynamicTypeSize.isAccessibilitySize
-        
-        // Icon beside the text, or above it at accessibility sizes
-        let layout = AnyLayout.adaptive(isVertical: isLarge)
-        
-        // Name beside the distance, or above it at accessibility sizes
-        let textLayout = AnyLayout.adaptive(
-            isVertical: isLarge,
-            vertical: VStackLayout(alignment: .leading, spacing: 2),
-            horizontal: HStackLayout(alignment: .firstTextBaseline, spacing: 8)
-        )
-        
-        return VStack(spacing: 12) {
-            
-            layout {
-                
-                // --- LOCATION ICON
-                Image(systemName: "mappin.and.ellipse")
-                    .font(.headline)
-                    .frame(width: min(iconTile, 72), height: min(iconTile, 72))
-                    .background(Color.iconTileBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                
-                // At accessibility text sizes the distance moves below the name;
-                // otherwise they share a line. One copy of the content either way.
-                textLayout {
-                    
-                    // --- LOCATION NAME
-                    Text(location.title)
-                        .font(.headline)
-                        //DYNAMIC TYPING
-                        // Wrap onto more lines instead of truncating.
-                        .fixedSize(horizontal: false, vertical: true)
-                    
-                    if isLarge == false {
-                        Spacer(minLength: 8)
-                    }
-                    
-                    // --- DISTANCE
-                    Text(location.distanceAwayText)
-                        .font(.subheadline)
-                        .monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            // Inherited by the icon, name and distance (not the button)
-            .foregroundStyle(Color.brandOnSurface)
-            
-            // --- OPEN IN MAPS BUTTON
-            Button(action: onOpenInMaps) {
-                Text("Open in Maps")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonBorderShape(.roundedRectangle(radius: 12))
-            .buttonStyle(.borderedProminent)
-        }
-        .padding(16)
-        .frame(maxWidth: 420, alignment: .leading)
-        // Shadow sits on the background shape only, not on the card's content.
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.headerBackground)
-                .shadow(radius: 4, y: 2)
-        )
     }
 }

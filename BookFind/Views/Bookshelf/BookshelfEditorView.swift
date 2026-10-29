@@ -13,11 +13,8 @@ import SwiftUI
  */
 struct BookshelfEditorView: View {
     
-    // 1. INPUT
-    // nil is create, anything else is edit
+    // Nil is create, anything else is editing the bookshelf.
     var shelf: Bookshelf? = nil
-    
-    // 2. STATE VARIABLES
     
     // Bookshelf name
     @State private var bookshelfName: String = ""
@@ -27,15 +24,12 @@ struct BookshelfEditorView: View {
     @State private var alertMessage: String = ""
     @State private var isShowingAlert: Bool = false
     
-    // 3. ENVIRONMENT
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     
-    // 4. VIEW
     var body: some View {
         
         Form {
-            
             // --- BOOKSHELF NAME FIELD
             Section("Bookshelf Name") {
                 TextField("Enter name", text: $bookshelfName)
@@ -45,7 +39,7 @@ struct BookshelfEditorView: View {
         // SHEET BACKGROUND: same solid system colour at every sheet height and orientation
         .presentationBackground(Color(.systemGroupedBackground))
 
-        // fills the field with the shelf's current name when editing (stays empty when creating)
+        // Fills the field with the shelf's current name when editing (stays empty when creating)
         .onAppear {
             bookshelfName = shelf?.name ?? ""
         }
@@ -60,14 +54,11 @@ struct BookshelfEditorView: View {
         // TITLE
         .navigationBarTitleDisplayMode(.inline)
         
-        // TOOLBAR BACKGROUND
-        .toolbarBackground(.background, for: .navigationBar)
-        
         // --- TOOLBAR
+        .toolbarBackground(.background, for: .navigationBar)
         .toolbar {
             
             // --- TITLE
-            // Drawn here so it is not the brand band's cream text.
             ToolbarItem(placement: .principal) {
                 Text(shelf == nil ? "Create Bookshelf" : "Edit Bookshelf")
                     .font(.headline)
@@ -92,7 +83,6 @@ struct BookshelfEditorView: View {
     }
     
     /**
-     SAVE BOOKSHELF
      Creates a new bookshelf or renames the one being edited. The name rules live in Bookshelf.
      */
     private func saveBookshelf() {

@@ -8,29 +8,19 @@
 import SwiftUI
 
 /**
- One book as it appears in a list.
- Used by BookshelfView and WishlistView.
+ One book row as it appears in a list.
  */
 struct BookRowView: View {
     
-    // 1. INPUT
     let book: Book
     
-    // 2. ENVIRONMENT
-    //DYNAMIC TYPING
+    // Dynamic typing
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
-    // 3. DYNAMIC TYPE
-    // The book cover will resize based on user's preferred text size.
-    // Starts off at 40 then scales relative to headline size
     @ScaledMetric(relativeTo: .headline) private var coverWidth: CGFloat = 40
     
-    // 4. VIEW
     var body: some View {
         
-        //DYNAMIC TYPING
-        // At accessibility sizes the cover and the icons stop sharing a line
-        // with the title, which otherwise gets squeezed to one letter wide.
+        // Layout changes for accessibility
         let layout = AnyLayout.adaptive(isVertical: dynamicTypeSize.isAccessibilitySize)
         
         return layout {
@@ -51,10 +41,8 @@ struct BookRowView: View {
                         .foregroundStyle(Color.brandSecondaryText)
                 }
             }
-            //DYNAMIC TYPING
-            // Takes the leftover width instead of a Spacer, so the same
-            // children work in a row and in a column.
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        
     }
 }

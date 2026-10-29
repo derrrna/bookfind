@@ -52,10 +52,7 @@ extension LabeledContentStyle where Self == AdaptiveLabeledContentStyle {
  */
 private struct AdaptiveLabeledContent: View {
     
-    // INPUT
     let configuration: LabeledContentStyleConfiguration
-    
-    // ENVIRONMENT
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {

@@ -12,7 +12,6 @@ import SwiftUI
  */
 struct MainTabView: View {
     
-    // 1. VIEW
     var body: some View {
         
         TabView {
