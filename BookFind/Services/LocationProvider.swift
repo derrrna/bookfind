@@ -8,63 +8,48 @@
 import CoreLocation
 
 /**
+ Possible location errors.
+ */
+enum LocationError: LocalizedError {
+    
+    case permissionDenied
+    case unavailable
+    case timedOut
+    
+    var errorDescription: String? {
+        
+        switch self {
+        case .permissionDenied:
+            "Location access is unavailable. Enable it in Settings to use your current location."
+        case .unavailable:
+            "Your current location is temporarily unavailable."
+        case .timedOut:
+            "A current location could not be obtained. Please try again."
+        }
+    }
+}
+
+/**
  LocationProvider (gets the user's current location).
  */
 @MainActor
 final class LocationProvider: NSObject, CLLocationManagerDelegate {
-    
-    // ORDER OF EVENTS
-    // 1. View calls requestLocation() (async), which calls requestLocation(completion:)
-    // 2. handleAuthorization decides: ask, start, or fail
-    // 3. If it asked, locationManagerDidChangeAuthorization runs after the user answers
-    // 4. startUpdates turns GPS on with a 15 second timeout
-    // 5. didUpdateLocations or didFailWithError reports back
-    // 6. finish stops everything and hands the result back
-    
-    // 1. TYPES
-    
-    /**
-     LOCATION ERROR
-     What can go wrong, with a message the user can read.
-     */
-    enum LocationError: LocalizedError {
-        
-        case permissionDenied
-        case unavailable
-        case timedOut
-        
-        var errorDescription: String? {
-            
-            switch self {
-            case .permissionDenied:
-                "Location access is unavailable. Enable it in Settings to use your current location."
-            case .unavailable:
-                "Your current location is temporarily unavailable."
-            case .timedOut:
-                "A current location could not be obtained. Please try again."
-            }
-        }
-    }
+
     
     // Allows us to pass in a Result and a error returning nothing
     typealias Completion = (Result<CLLocationCoordinate2D, LocationError>) -> Void
-    
-    // 2. PROPERTIES
     
     //TODO: explain this part
     private let manager = CLLocationManager()
     private var completion: Completion?
     private var timeoutTask: Task<Void, Never>?
     
-    // 3. SETUP
     
     override init() {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
     }
-    
-    // 4. GETTING ONE LOCATION (in the order it runs)
     
     /**
      ASYNC REQUEST

@@ -8,47 +8,40 @@
 import Foundation
 
 /**
+ Errors that can happen while searching Google Books.
+ */
+enum SearchError: LocalizedError {
+
+    case invalidResponse
+    case missingAPIKey
+    case requestFailed(statusCode: Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidResponse:
+            return "Google Books returned an invalid response."
+        case .missingAPIKey:
+            return "No Google Books API key found. Check Secrets.xcconfig."
+        case let .requestFailed(statusCode):
+            return "Google Books returned HTTP \(statusCode)."
+        }
+    }
+}
+
+/**
  BookSearch (searches Google Books and decodes the results).
  Uses the Google Books API.
  */
 struct BookSearch {
     
-    // 1. TYPES
-    
-    /**
-     Errors that can happen while searching Google Books.
-     */
-    enum SearchError: LocalizedError {
-    
-        case invalidResponse
-        case missingAPIKey
-        case requestFailed(statusCode: Int)
-    
-        var errorDescription: String? {
-            switch self {
-            case .invalidResponse:
-                return "Google Books returned an invalid response."
-            case .missingAPIKey:
-                return "No Google Books API key found. Check Secrets.xcconfig."
-            case let .requestFailed(statusCode):
-                return "Google Books returned HTTP \(statusCode)."
-            }
-        }
-    }
-    
-    // 2. CONSTANTS
-    
-    // API
-    // 40 is the highest Google Books accepts
+    // Display 40 max results (cap anyway) for searching books
     private static let maximumResults = 40
 
-    // Single-book lookups (recommendations) only need a few candidates
+    // For recommendations matching just cap at 10 results
     private static let lookupResults = 10
 
     // Partial response: only the keys GoogleBookData decodes
     private static let responseFields = "items(id,volumeInfo(title,authors,industryIdentifiers,imageLinks,publishedDate,pageCount,description,categories))"
-
-    // 3. REQUESTS
     
     /**
      API KEY
@@ -62,8 +55,6 @@ struct BookSearch {
     /**
      REQUEST BOOKS
      Builds the Google Books URL for a title search and decodes the books from the response.
-     Author is optional: given (recommendations), the search also matches the author.
-     maxResults: nil means 40 (search screen); lookups ask for fewer.
      */
     func requestBooks(named title: String, author: String? = nil, maxResults: Int? = nil) async throws -> [GoogleBookData] {
         
@@ -71,7 +62,8 @@ struct BookSearch {
             throw SearchError.missingAPIKey
         }
         
-        // QUERY: plain words, title then author. No intitle:/inauthor: since Oct 2026 they often return nothing
+        // QUERY: plain words, title then author.
+        // NOTE: No intitle:/inauthor: since Oct 2026 they often return nothing, check in future if Google patched
         var query = title
         if let author, author.isEmpty == false {
             query += " \(author)"
@@ -161,6 +153,7 @@ struct BookSearch {
      Downloads the response. If the secure connection fails, retries once with a fresh session.
      */
     private func loadData(from url: URL) async throws -> (Data, URLResponse) {
+        
         do {
             return try await URLSession.shared.data(from: url)
             
@@ -174,15 +167,14 @@ struct BookSearch {
             defer { retrySession.finishTasksAndInvalidate() }
             return try await retrySession.data(from: url)
         }
+        
     }
 }
 
-// ADDITIONAL
 
 /**
  SEARCH RESPONSE
- Google Books' reply, a JSON. Tells Decoder to read only that list (renamed to books)
-and ignore everything else.
+ Google Books' reply, a JSON. Tells Decoder to read only that list (renamed to books) and ignore everything else.
  */
 private struct SearchResponse: Decodable {
     

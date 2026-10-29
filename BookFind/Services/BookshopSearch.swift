@@ -7,6 +7,8 @@
 
 import MapKit
 
+//TODO: errors?
+
 /**
  BookshopSearch (finds nearby bookshops with MapKit, nearest first).
  */

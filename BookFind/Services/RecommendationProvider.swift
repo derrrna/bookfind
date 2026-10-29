@@ -9,40 +9,34 @@ import FirebaseAILogic
 import Foundation
 
 /**
+ Possible Recommendation Errors.
+ */
+enum RecommendationError: LocalizedError {
+    
+    case emptyResponse
+    case unavailable
+    case noMatches
+    
+    var errorDescription: String? {
+        
+        switch self {
+        case .emptyResponse:
+            "No recommendations came back. Please try again."
+        case .unavailable:
+            "Recommendations are unavailable right now. Please try again later."
+        case .noMatches:
+            "None of the recommended books could be found. Please try again."
+        }
+    }
+}
+
+/**
  RECOMMENDATION PROVIDER
  Asks Gemini for recommendations for a shelf and matches each one to a real book on Google Books.
  */
 struct RecommendationProvider {
     
-    // 1. TYPES
-    
-    /**
-     RECOMMENDATION ERROR
-     What can go wrong, with a message the user can read.
-     */
-    enum RecommendationError: LocalizedError {
-        
-        case emptyResponse
-        case unavailable
-        case noMatches
-        
-        var errorDescription: String? {
-            
-            switch self {
-            case .emptyResponse:
-                "No recommendations came back. Please try again."
-            case .unavailable:
-                "Recommendations are unavailable right now. Please try again later."
-            case .noMatches:
-                "None of the recommended books could be found. Please try again."
-            }
-        }
-    }
-    
-    // 2. CONSTANTS
-    
-    // Prompt
-    // The fixed instructions sent before the shelf. XML tags follow Google's Gemini 3 prompt template.
+    // Prompt (XML tags follow Google's Gemini 3 prompt template docs)
     private static let prompt = """
         <role>
         You are a book recommendation engine. You are precise and analytical.
@@ -69,13 +63,13 @@ struct RecommendationProvider {
         </output_format>
         """
     
+    // TESTING ------
+    
     // TEMP: thinking test. true = LOW thinking, false = model default. Run each on the same shelf.
     private static let useLowThinking = false
-
     // TEMP: true skips Gemini and uses the fixed books below. Set to false when done timing.
     private static let useStub = false
-
-    // TEMP: the five books from the 08:27 run (three of them failed under the old intitle: query)
+    // TEMP: the five books from old run
     private static let stub = RecommendationData(
         axis: "TEMP stub axis",
         recommendedBooks: [
@@ -87,9 +81,6 @@ struct RecommendationProvider {
         ]
     )
 
-    // 3. PROPERTIES
-
-    // Matches each recommended book to a real one on Google Books
     private let bookSearch = BookSearch()
     
     /**
@@ -126,7 +117,7 @@ struct RecommendationProvider {
         print("RECOMMENDATIONS:", recommendations)
         
         // GETTING BOOKS FROM GOOGLE BOOKS
-        // Each match becomes a Book + Recommendation (not saved yet, the view saves them)
+        // Each match becomes a Book + Recommendation (not saved yet)
         var matched: [Recommendation] = []
 
         // TEMP: timer start for the Google Books matching
@@ -135,9 +126,9 @@ struct RecommendationProvider {
         // RESULTS: one slot per recommended book, filled by index so the order matches Gemini's
         var lookups = [GoogleBookData?](repeating: nil, count: recommendations.recommendedBooks.count)
 
+        // START: one child task per book, all running at once (faster)
         await withTaskGroup(of: (Int, GoogleBookData?).self) { group in
-
-            // START: one child task per book, all running at once
+            
             for (index, recommended) in recommendations.recommendedBooks.enumerated() {
                 group.addTask {
 
@@ -273,7 +264,6 @@ struct RecommendationProvider {
      Sends the prompt to Gemini (through Firebase) and decodes its JSON reply into RecommendationData.
      */
     private func geminiRecommendations(prompt: String) async throws -> RecommendationData {
-        
         
         print(ContinuousClock.now)
         

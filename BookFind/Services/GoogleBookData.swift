@@ -7,6 +7,9 @@
 
 import Foundation
 
+/**
+ The book from GoogleBooks (not converted yet).
+ */
 struct GoogleBookData: Decodable, Identifiable, Hashable {
  
     let id: String
@@ -19,9 +22,7 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
     let synopsis: String?
     let genres: [String]?
     
-    // id sits at the top of the item, everything else is inside volumeInfo
     private enum CodingKeys: String, CodingKey {
-        
         case id
         case volumeInfo
     }
@@ -42,13 +43,14 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
         case thumbnail
     }
 
-    // One entry of industryIdentifiers, e.g. ISBN_13 / 9781857989380
     private struct IndustryIdentifier: Decodable {
         let type: String
         let identifier: String
     }
 
-
+    /**
+     TODO
+     */
     init(from decoder: Decoder) throws {
 
         let container = try decoder.container(keyedBy: CodingKeys.self)
