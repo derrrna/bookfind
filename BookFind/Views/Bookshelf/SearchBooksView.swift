@@ -209,7 +209,8 @@ struct SearchBooksView: View {
                     }
                     .buttonBorderShape(.capsule)
                     .buttonStyle(.borderedProminent)
-                    .disabled(selectedBooks.isEmpty)
+                    // DISABLED: nothing selected, or more selected than the shelf has room for
+                    .disabled(selectedBooks.isEmpty || selectedBooks.count > shelf.capacityLeft)
                 }
                 
                 // --- COLLAPSE BUTTON
@@ -242,7 +243,7 @@ struct SearchBooksView: View {
      */
     private func resultRow(for result: GoogleBookData, isSelected: Bool) -> some View {
         
-        let isAlreadyOnShelf = shelf.books.contains { $0.represents(result) }
+        let isAlreadyOnShelf = shelf.containsBook(matching: result)
         
         return Button {
             toggleSelection(for: result)
@@ -315,11 +316,14 @@ struct SearchBooksView: View {
     private func addSelectedBooks() {
         
         for result in selectedBooks
-        where shelf.books.contains(where: { $0.represents(result) }) == false {
+        where shelf.containsBook(matching: result) == false {
             
             let book = Book(googleBookData: result)
-            modelContext.insert(book)
-            shelf.books.append(book)
+            
+            // only saved if the shelf had room (Add is disabled when the selection doesn't fit)
+            if shelf.addBook(book: book) {
+                modelContext.insert(book)
+            }
         }
         
         leavePage()

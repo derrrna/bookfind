@@ -159,8 +159,8 @@ struct RecommendationProvider {
         }
 
         // EXCLUDED: worked out once, not once per book
-        let dislikedBooks = disliked(in: shelf)
-        let likedBooks = shelf.recommendations.filter { $0.swipeState == .liked }.map { $0.book }
+        let dislikedBooks = shelf.dislikedRecommendations.map { $0.book }
+        let likedBooks = shelf.likedRecommendations.map { $0.book }
 
         // SHELF TITLES: normalised, for checking Gemini's connectedBooks
         let shelfTitles = Set(shelf.books.map { normalised($0.title) })
@@ -182,9 +182,9 @@ struct RecommendationProvider {
 
             guard let googleBook = lookup,
                   Self.useStub || realConnections.count >= 2,
-                  shelf.books.contains(where: { $0.represents(googleBook) }) == false,
-                  dislikedBooks.contains(where: { $0.represents(googleBook) }) == false,
-                  likedBooks.contains(where: { $0.represents(googleBook) }) == false,
+                  shelf.books.contains(where: { $0.isSameBook(as: googleBook) }) == false,
+                  dislikedBooks.contains(where: { $0.isSameBook(as: googleBook) }) == false,
+                  likedBooks.contains(where: { $0.isSameBook(as: googleBook) }) == false,
                   addedIDs.insert(googleBook.id).inserted
             else {
                 // TEMP: why a found book was dropped
@@ -227,8 +227,7 @@ struct RecommendationProvider {
         var fullPrompt = Self.prompt + "\n\n<bookshelf>\n" + shelfList + "\n</bookshelf>"
         
         // LIKED: earlier recommendations the user liked, used as extra taste, never re-recommended
-        let likedList = shelf.recommendations
-            .filter { $0.swipeState == .liked }
+        let likedList = shelf.likedRecommendations
             .map { bookLine(for: $0.book) }
             .joined(separator: "\n")
         
@@ -237,8 +236,8 @@ struct RecommendationProvider {
         }
         
         // DISLIKED: last in the prompt, since Gemini can drop "do not" rules that come early in a long prompt
-        let dislikedList = disliked(in: shelf)
-            .map { bookLine(for: $0) }
+        let dislikedList = shelf.dislikedRecommendations
+            .map { bookLine(for: $0.book) }
             .joined(separator: "\n")
         
         if dislikedList.isEmpty == false {
@@ -249,16 +248,6 @@ struct RecommendationProvider {
         fullPrompt += "\n\nBased on the books above, follow <instructions> and <constraints>."
 
         return fullPrompt
-    }
-    
-    /**
-     DISLIKED
-     Books from the shelf's earlier recommendations that the user disliked (read before they are replaced).
-     */
-    private func disliked(in shelf: Bookshelf) -> [Book] {
-        shelf.recommendations
-            .filter { $0.swipeState == .dislike }
-            .map { $0.book }
     }
     
     /**

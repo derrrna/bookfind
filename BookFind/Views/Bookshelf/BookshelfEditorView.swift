@@ -93,51 +93,26 @@ struct BookshelfEditorView: View {
     
     /**
      SAVE BOOKSHELF
-     Checks the name, then creates a new bookshelf or renames the one being edited.
+     Creates a new bookshelf or renames the one being edited. The name rules live in Bookshelf.
      */
     private func saveBookshelf() {
         
-        let trimmedName = bookshelfName.trimmingCharacters(in: .whitespacesAndNewlines)
-        
-        // Every error below uses the same title
-        alertTitle = shelf == nil ? "Cannot Create Bookshelf" : "Cannot Edit Bookshelf"
-        
-        // Check if empty
-        guard !trimmedName.isEmpty else {
-            alertMessage = "Bookshelf name cannot be empty."
-            isShowingAlert = true
-            return
-        }
-        
-        // Check if name is not past certain characters
-        guard trimmedName.count <= 30 else {
-            alertMessage = "Bookshelf name too long. Limit to 30 characters."
-            isShowingAlert = true
-            return
-        }
-        
-        // Check that name only has letters (any language), digits, spaces, hyphens or apostrophes
-        // ’ is included because the iOS keyboard turns ' into ’ by default
-        let allowedCharacters = CharacterSet.alphanumerics
-            .union(.whitespaces)
-            .union(CharacterSet(charactersIn: "-'’"))
-        
-        guard trimmedName.unicodeScalars.allSatisfy({ allowedCharacters.contains($0) }) else {
-            alertMessage = "Bookshelf name can only use letters, numbers, spaces, hyphens and apostrophes."
-            isShowingAlert = true
-            return
-        }
-        
-        // no shelf means create mode, so add a new one and leave
-        guard let shelf else {
-            modelContext.insert(Bookshelf(name: trimmedName))
+        do {
+            if let shelf {
+                // edit mode: rename the existing shelf
+                try shelf.changeName(newName: bookshelfName)
+            } else {
+                // create mode: add a new shelf with the checked name
+                modelContext.insert(Bookshelf(name: try Bookshelf.validateName(bookshelfName)))
+            }
             dismiss()
-            return
+            
+        } catch {
+            // NAME ERROR: the rule that failed gives the message
+            alertTitle = shelf == nil ? "Cannot Create Bookshelf" : "Cannot Edit Bookshelf"
+            alertMessage = error.localizedDescription
+            isShowingAlert = true
         }
-        
-        // otherwise edit mode, so rename the existing shelf
-        shelf.name = trimmedName
-        dismiss()
     }
     
 }

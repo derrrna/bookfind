@@ -1,5 +1,5 @@
 //
-//  AppTheme.swift
+//  NavigationBarTheme.swift
 //  BookFind
 //
 //  Created by Danna Pabayo on 5/10/2026.

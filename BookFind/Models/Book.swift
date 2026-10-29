@@ -37,6 +37,9 @@ final class Book {
     @Relationship(inverse: \Bookshelf.books)
     var shelves: [Bookshelf] = []
     
+    /**
+     Generic initialiser.
+     */
     init(
         id: UUID = UUID(),
         title: String,
@@ -64,15 +67,8 @@ final class Book {
     }
     
     /**
-     FORMATTED AUTHORS
-     Authors as one line, e.g. "By Ann Lee, Bob Ray". Nil if there are none, so views can hide the line.
+     Initialiser built to convert GoogleBookData immediately into a Book entity.
      */
-    var formattedAuthors: String? {
-        guard let authors, authors.isEmpty == false else { return nil }
-        return "By \(authors.joined(separator: ", ").capitalized)"
-    }
-    
-    // TODO: why is this here Builds a Book out of a Google Books search result
     convenience init(googleBookData: GoogleBookData) {
 
         self.init(
@@ -87,10 +83,30 @@ final class Book {
             genres: googleBookData.genres
         )
     }
+    
+    /**
+     Formats the authors into one line, e.g. "By Ann Lee, Bob Ray". Nil if there are none, so views can hide the line.
+     */
+    var formattedAuthors: String? {
+        guard let authors, authors.isEmpty == false else { return nil }
+        return "By \(authors.joined(separator: ", ").capitalized)"
+    }
+    
+    /**
+     Returns true if the book is not on any bookshelves or on the wishlist.
+     */
+    var isUnused: Bool {
+        shelves.isEmpty && wantToBuy == false
+    }
+    
 
-    // TODO: why is this here. Duplicate check. Google ID first, then ISBN, then title and author
-    func represents(_ googleBookData: GoogleBookData) -> Bool {
+    /**
+     Checks whether this Book is the same as a GoogleBookData book.
+     Used when GoogleBookData should not be converted into Book yet.
+     */
+    func isSameBook(as googleBookData: GoogleBookData) -> Bool {
 
+        // Check by Google ID --> ISBN --> author + title
         if let googleId {
             return googleId == googleBookData.id
         }
@@ -101,5 +117,6 @@ final class Book {
 
         return title == googleBookData.title && authors == googleBookData.authors
     }
+
 
 }

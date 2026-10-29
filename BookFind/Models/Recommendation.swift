@@ -42,7 +42,8 @@ final class Recommendation {
     // The book recommendation. One rec -> one book
     var book: Book
     
-    // The bookshelf the recommendation belongs to. Many recs -> one bookshelf
+    // The bookshelf the recommendation belongs to.
+    // Rel: Many recs -> one bookshelf
     var bookshelf: Bookshelf?
 
     // Why it was recommended
@@ -51,6 +52,9 @@ final class Recommendation {
     // Whether it has been liked/disliked/unswiped.
     var swipeState: SwipeState
 
+    /**
+     Creates the recommendation.
+     */
     init(
         id: UUID = UUID(),
         createdAt: Date = Date(),

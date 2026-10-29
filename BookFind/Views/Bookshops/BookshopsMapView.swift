@@ -49,7 +49,7 @@ struct BookshopsMapView: View {
                     coordinate: location.coordinate
                 )
                 .tag(location.id)
-                .tint(Color.accentColor)
+                .tint(.brown)
             }
             
             // --- CURRENT LOCATION OF USER
@@ -160,13 +160,7 @@ struct BookshopsMapView: View {
      */
     private func openInMaps(_ location: BookshopLocation) {
         
-        let mapItem = MKMapItem(
-            location: CLLocation(latitude: location.latitude, longitude: location.longitude),
-            address: nil
-        )
-        mapItem.name = location.title
-        
-        let opened = mapItem.openInMaps(
+        let opened = location.mapItem.openInMaps(
             launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving]
         )
         
@@ -239,7 +233,7 @@ private struct LocationInfoCard: View {
                     }
                     
                     // --- DISTANCE
-                    Text("\(location.distanceText) away")
+                    Text(location.distanceAwayText)
                         .font(.subheadline)
                         .monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)

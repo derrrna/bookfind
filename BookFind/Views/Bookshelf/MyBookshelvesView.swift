@@ -229,15 +229,14 @@ struct MyBookshelvesView: View {
     private func deleteShelf(_ shelf: Bookshelf) {
         
         // Books only on this shelf + user doesn't want to buy get deleted with it
-        let redundantBooks = shelf.books.filter { book in
-            book.wantToBuy == false && book.shelves.allSatisfy { $0 === shelf }
+        // (removeBook uses the same rule as deleting one book, copied first so the list isn't changed while looping over it)
+        let booksOnShelf = shelf.books
+        
+        for book in booksOnShelf {
+            shelf.removeBook(book: book)
         }
         
         modelContext.delete(shelf)
-        
-        for book in redundantBooks {
-            modelContext.delete(book)
-        }
         
         shelfToDelete = nil
     }

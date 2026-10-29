@@ -255,6 +255,8 @@ struct BookView: View {
                 .padding(.vertical, 6)
             }
         }
+        // ACCESSIBILITY SIZES: value moves under the label (shared style from AdaptiveLayout)
+        .labeledContentStyle(.adaptive)
         // No card: plain text rows on the panel
         // Inherited by every row.
         .foregroundStyle(Color.brandPrimary)

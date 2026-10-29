@@ -36,7 +36,6 @@ struct RecommendationsView: View {
 
     
     // 3. ENVIRONMENT
-    @Environment(\.modelContext) private var modelContext
     // Goes back to BookshelfView after the last card
     @Environment(\.dismiss) private var dismiss
     
@@ -229,7 +228,7 @@ struct RecommendationsView: View {
         do {
             
             let result = try await recommendationProvider.generate(for: shelf)
-            saveRecommendations(axis: result.axis, recommendations: result.recommendations)
+            shelf.replaceRecommendations(recommendations: result.recommendations, axis: result.axis)
             hasGenerated = true
             
         } catch is CancellationError {
@@ -243,30 +242,6 @@ struct RecommendationsView: View {
             alertTitle = "Unable to Generate Recommendations"
             alertMessage = error.localizedDescription
             isShowingAlert = true
-        }
-    }
-
-    /**
-     SAVE RECOMMENDATIONS
-     Replaces the shelf's old recommendations with the new ones from the provider.
-     */
-    private func saveRecommendations(axis: String, recommendations: [Recommendation]) {
-        
-        // CLEAR: old recommendations go (copied first, so the list isn't changed while looping over it)
-        let oldRecommendations = shelf.recommendations
-        
-        for old in oldRecommendations {
-            modelContext.delete(old)
-        }
-        
-        // AXIS: one per shelf, replaced each generation
-        shelf.recommendationAxis = axis
-        
-        // SAVE: each recommendation and its book, attached to this shelf
-        for recommendation in recommendations {
-            modelContext.insert(recommendation.book)
-            modelContext.insert(recommendation)
-            recommendation.bookshelf = shelf
         }
     }
 }

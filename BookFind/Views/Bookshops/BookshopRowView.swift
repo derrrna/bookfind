@@ -43,7 +43,7 @@ struct BookshopRow: View {
                         .font(.headline)
                     
                     // --- DISTANCE AWAY
-                    Text("\(location.distanceText) away")
+                    Text(location.distanceAwayText)
                         .font(.subheadline)
                         .foregroundStyle(Color.brandSecondaryText)
                         .monospacedDigit()

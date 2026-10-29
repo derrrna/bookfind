@@ -7,6 +7,7 @@
 
 import CoreLocation
 import Foundation
+import MapKit
 
 /**
  Represents a bookshop location.
@@ -38,5 +39,20 @@ struct BookshopLocation: Identifiable, Equatable {
     var distanceText: String {
         Measurement(value: distanceToUser, unit: UnitLength.meters)
             .formatted(.measurement(width: .abbreviated, usage: .road))
+    }
+    
+    // DISTANCE AWAY TEXT, e.g. "1.2 km away"
+    var distanceAwayText: String {
+        "\(distanceText) away"
+    }
+    
+    // MAP ITEM: this bookshop as a MapKit item, for opening in the Maps app
+    var mapItem: MKMapItem {
+        let mapItem = MKMapItem(
+            location: CLLocation(latitude: latitude, longitude: longitude),
+            address: nil
+        )
+        mapItem.name = title
+        return mapItem
     }
 }
