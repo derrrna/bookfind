@@ -19,7 +19,7 @@ struct AboutView: View {
             // --- STUDENT DETAILS
             LabeledContent("Name", value: "Danna Pabayo")
             LabeledContent("Student ID", value: "33878412")
-            LabeledContent("Acknowledgements", value: "TBD")
+            LabeledContent("Acknowledgements", value: "Firebase iOS SDK, Google Books API, Google Gemini")
             
         }
         .navigationTitle("About")
