@@ -16,6 +16,8 @@ struct AboutView: View {
         
         List {
             
+            Text("BookFind is an application that allows users to store curated booklists and find recommandations that match their taste.")
+            
             // --- STUDENT DETAILS
             LabeledContent("Name", value: "Danna Pabayo")
             LabeledContent("Student ID", value: "33878412")
