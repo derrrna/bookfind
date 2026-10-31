@@ -295,7 +295,6 @@ struct BookshelfView: View {
     /**
      The shelf's axis with "vs." in bold.
      */
-    //TODO: move into Bookshelf?
     private var formattedAxis: AttributedString {
         
         var axis = AttributedString(shelf.recommendationAxis)

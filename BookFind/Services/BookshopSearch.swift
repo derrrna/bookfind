@@ -7,12 +7,28 @@
 
 import MapKit
 
-//TODO: errors?
+enum BookshopSearchError: LocalizedError {
+    
+    case noResults
+    case throttled
+    case unavailable
+    
+    var errorDescription: String? {
+        switch self {
+        case .noResults:   "No bookshops were found nearby."
+        case .throttled:   "Too many searches. Please try again in a minute."
+        case .unavailable: "Maps couldn't be reached. Please try again later."
+        }
+    }
+}
 
 /**
  BookshopSearch (finds nearby bookshops with MapKit, nearest first).
  */
 struct BookshopSearch {
+    
+    private static let searchRadius: CLLocationDistance = 10_000
+    private static let maximumShops = 5
     
     /**
      SEARCH
@@ -29,12 +45,22 @@ struct BookshopSearch {
         // Finds within 5km radius
         request.region = MKCoordinateRegion(
             center: coordinate,
-            latitudinalMeters: 5_000,
-            longitudinalMeters: 5_000
+            latitudinalMeters: Self.searchRadius,
+            longitudinalMeters: Self.searchRadius
         )
         
         // MapKit then conducts the bookstore search asynchronously
-        let response = try await MKLocalSearch(request: request).start()
+        let response: MKLocalSearch.Response
+        
+        do {
+            response = try await MKLocalSearch(request: request).start()
+        } catch let error as MKError {
+            switch error.code {
+            case .placemarkNotFound: throw BookshopSearchError.noResults
+            case .loadingThrottled:  throw BookshopSearchError.throttled
+            default:                 throw BookshopSearchError.unavailable
+            }
+        }
         
         // The user's position, used to measure each shop's distance
         let origin = CLLocation(
@@ -48,7 +74,7 @@ struct BookshopSearch {
         // Sorts shops by their stored distance and then picks the first five
         let sorted = shops.sorted { $0.distanceToUser < $1.distanceToUser }
 
-        return Array(sorted.prefix(5))
+        return Array(sorted.prefix(Self.maximumShops))
     }
     
     /**

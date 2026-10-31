@@ -38,7 +38,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     // Allows us to pass in a Result and a error returning nothing
     typealias Completion = (Result<CLLocationCoordinate2D, LocationError>) -> Void
     
-    //TODO: explain this part
+    // The location manager, the request currently waiting for an answer, and its 15 second timeout.
     private let manager = CLLocationManager()
     private var completion: Completion?
     private var timeoutTask: Task<Void, Never>?
@@ -82,7 +82,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     
     /**
      HANDLE AUTHORIZATION
-     TODO
+     Asks for permission if it hasn't been asked yet, starts finding the location if allowed, and fails if denied.
      */
     private func handleAuthorization(_ status: CLAuthorizationStatus) {
         switch status {
@@ -99,7 +99,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     
     /**
      AUTHORIZATION CHANGED
-     TODO
+     Called by iOS when the user answers the permission popup, and carries on the waiting request with the new answer.
      */
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         guard completion != nil else {return}
@@ -108,7 +108,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     
     /**
      START UPDATES
-     TODO
+     Starts finding the location and gives up with a timed out error if nothing arrives within 15 seconds.
      */
     private func startUpdates() {
         guard timeoutTask == nil else { return }
@@ -123,7 +123,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     
     /**
      DID UPDATE LOCATIONS
-     TODO
+     Called by iOS with new locations, and finishes with the newest one that is accurate and less than 15 seconds old.
      */
     func locationManager(
         _ manager: CLLocationManager,
@@ -138,7 +138,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     
     /**
      DID FAIL WITH ERROR
-     TODO
+     Called by iOS when finding the location fails, and ignores a temporary unknown location but turns a denied one into a permission error.
      */
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
         if let coreLocationError = error as? CLError {
@@ -154,7 +154,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     
     /**
      FINISH
-     TODO
+     Stops finding the location, clears the timeout and the waiting request, then sends the result back once.
      */
     private func finish(with result: Result<CLLocationCoordinate2D, LocationError>) {
         let completion = completion

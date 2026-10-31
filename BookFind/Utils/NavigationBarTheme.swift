@@ -44,24 +44,6 @@ enum NavigationBarTheme {
         bar.compactAppearance = appearance
         bar.compactScrollEdgeAppearance = appearance
         
-        // TAB BAR ICONS (when not active, make brand primary)
-//        let itemAppearance = UITabBarItemAppearance()
-//        itemAppearance.normal.iconColor = UIColor(Color.brandPrimary)
-//        itemAppearance.normal.titleTextAttributes = [
-//            .foregroundColor: UIColor(Color.brandPrimary)
-//        ]
-//
-//        let tabAppearance = UITabBarAppearance()
-//        tabAppearance.configureWithTransparentBackground()
-//
-//        tabAppearance.stackedLayoutAppearance = itemAppearance
-//        tabAppearance.inlineLayoutAppearance = itemAppearance
-//        tabAppearance.compactInlineLayoutAppearance = itemAppearance
-//
-//        let tabBar = UITabBar.appearance()
-//        tabBar.standardAppearance = tabAppearance
-//        tabBar.scrollEdgeAppearance = tabAppearance
-
         // PULL TO REFRESH SPINNER (brand primary so it shows on the cream background)
         UIRefreshControl.appearance().tintColor = UIColor(Color.brandPrimary)
     }

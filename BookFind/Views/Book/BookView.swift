@@ -18,7 +18,6 @@ struct BookView: View {
     // Nil for a saved book. Set when opened from a recommendation (shows its reason).
     let recommendation: Recommendation?
     
-    // TODO: do these inits really need to be here. How to remove
     /**
      INIT (BOOK)
      A saved book from a shelf or the wishlist.
@@ -63,8 +62,8 @@ struct BookView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     
                     // --- RECOMMENDATION REASON (recommendations only)
-                    if let recommendation {
-                        reasonSection("Reason for Recommendation", text: recommendation.reason)
+                    if let reason = recommendation?.reason, reason.isEmpty == false {
+                        OutlinedTextCard(title: "Reason for Recommendation", text: Text(reason))
                     }
                     
                     // --- BOOK INFORMATION
@@ -245,19 +244,5 @@ struct BookView: View {
         // ACCESSIBILITY SIZES: value moves under the label (shared style from AdaptiveLayout)
         .labeledContentStyle(.adaptive)
         .foregroundStyle(Color.brandPrimary)
-    }
-    
-    /**
-     A heading with the reason for recommendation under it, in an outlined card. Hidden if the text is missing.
-     */
-    @ViewBuilder
-    //TODO: any options other than a view builder?
-    private func reasonSection(_ title: String, text: String?) -> some View {
-        
-        if let text, text.isEmpty == false {
-            
-            // Same look and sizes as the shelf's Shared Conflict card
-            OutlinedTextCard(title: title, text: Text(text))
-        }
     }
 }

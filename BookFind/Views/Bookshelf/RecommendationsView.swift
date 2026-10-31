@@ -20,7 +20,6 @@ struct RecommendationsView: View {
     
     // True while a model is generating (shows the spinner)
     @State private var isGenerating: Bool = false
-    // Stops a second generation when coming back to this page from a book
     @State private var hasGenerated: Bool = false
     
     // Alert
@@ -104,7 +103,7 @@ struct RecommendationsView: View {
     }
 
     /**
-     TODO
+     Works out which tip to show from how many intervals have passed since the tips started.
      */
     private func tipIndex(at date: Date) -> Int {
         let elapsed = date.timeIntervalSince(tipsStartDate)
@@ -118,7 +117,6 @@ struct RecommendationsView: View {
      */
     private func generateRecommendations() async {
         
-        // Already generated on this visit (e.g. coming back from a book): do nothing
         guard hasGenerated == false else { return }
         
         // Spinner on while generating

@@ -32,6 +32,8 @@ struct BookshopsMapView: View {
     // Reduce Motion setting: the card fades instead of sliding when it's on
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
+    private static let focusSpan: CLLocationDistance = 150
+    
     var body: some View {
         
         Map(position: $cameraPosition, selection: $mapSelectedLocationID) {
@@ -71,7 +73,7 @@ struct BookshopsMapView: View {
                     )
                     // SIZE CAP: grows up to the first accessibility size. otherwise covers entire map
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    // TODO: measured off the mockup. The system tab bar's width is not exposed, so this inset is hardcoded.
+                    // Measured off the mockup. The system tab bar's width is not exposed, so this inset is hardcoded.
                     .padding(.horizontal, 54)
                     .padding(.bottom, 8)
                     
@@ -137,12 +139,11 @@ struct BookshopsMapView: View {
      */
     private func focus(on location: BookshopLocation) {
         
-        //TODO: do more zoom
         cameraPosition = .region(
             MKCoordinateRegion(
                 center: location.coordinate,
-                latitudinalMeters: 300,
-                longitudinalMeters: 300
+                latitudinalMeters: Self.focusSpan,
+                longitudinalMeters: Self.focusSpan
             )
         )
     }

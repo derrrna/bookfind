@@ -49,7 +49,7 @@ struct GoogleBookData: Decodable, Identifiable, Hashable {
     }
 
     /**
-     TODO
+     Builds a GoogleBookData from Google Books' JSON, reaching into volumeInfo and keeping only the fields the app uses.
      */
     init(from decoder: Decoder) throws {
 

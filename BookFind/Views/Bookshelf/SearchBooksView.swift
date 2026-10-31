@@ -27,7 +27,7 @@ struct SearchBooksView: View {
     @State private var selectedBooks: [GoogleBookData] = []
     @State private var isShowingSelectedSheet: Bool = true
     
-    //TODO: why is this here. other options?
+    // Which height the selected books sheet is at, so the chevron can collapse it back to the strip.
     @State private var sheetDetent: PresentationDetent = Self.collapsedSheetDetent
     
     // Error handling
@@ -40,7 +40,7 @@ struct SearchBooksView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     
-    //TODO: why is this here. other options?
+    // Stored once so the detent list and the chevron always use the same strip height.
     // Sheet
     // smallest sheet height, the strip that sits at the bottom
     private static let collapsedSheetDetent: PresentationDetent = .height(100)
@@ -147,7 +147,7 @@ struct SearchBooksView: View {
         // SELECTED BOOKS SHEET
         .sheet(isPresented: $isShowingSelectedSheet) {
             selectedBooksSheet
-                //TODO: why not just a normal dismiss
+                // Stops the sheet being swiped away in portrait, since it is meant to stay as the strip at the bottom.
                 .interactiveDismissDisabled()
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationDetents([Self.collapsedSheetDetent, .medium, .large], selection: $sheetDetent)
@@ -156,7 +156,6 @@ struct SearchBooksView: View {
         
     }
     
-    //TODO: move this out into a new structure?
     /**
      SELECTED BOOKS SHEET
      The pull-up sheet: the Add button, then the selected books. Tapping a book here unselects it.
@@ -310,7 +309,6 @@ struct SearchBooksView: View {
             } catch {
                 // shown on screen as the error state, the detail is printed for debugging
                 didSearchFail = true
-                //TODO: might be best to make this an alert
                 print("search failed:", error.localizedDescription)
             }
         }
