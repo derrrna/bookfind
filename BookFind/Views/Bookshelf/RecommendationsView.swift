@@ -8,21 +8,15 @@
 import SwiftUI
 import SwiftData
 
-
-//TODO: needs major revamp while recommendations being generated.
-
 /**
  RecommendationsView (generates and lists a shelf's book recommendations).
  */
 struct RecommendationsView: View {
     
-    // 1. INPUT
     let shelf: Bookshelf
     
     // Recommendation generation
     private let recommendationProvider = RecommendationProvider()
-    
-    // 2. STATE VARIABLES
     
     // True while a model is generating (shows the spinner)
     @State private var isGenerating: Bool = false
@@ -34,12 +28,18 @@ struct RecommendationsView: View {
     @State private var alertMessage: String = ""
     @State private var isShowingAlert: Bool = false
     
-    // Going through each recommendation
-    @State private var index = 0
+    // Tips
+    @State private var tipsStartDate: Date = Date()
+    private static let tipInterval: TimeInterval = 5
+    private static let tips: [(icon: String, tip: String)] = [
+        ("star.fill", "Tap the star on a book to add it to your Wishlist."),
+        ("heart.fill", "Tap the heart on a recommendation to like it. Your likes influence the next set of recommendations."),
+        ("plus.circle.fill", "Tap Add to Shelf on a recommendation to move it onto your bookshelf."),
+        ("books.vertical.fill", "Each bookshelf holds up to \(Bookshelf.shelfCapacity) books."),
+        ("map.fill", "The Bookshops tab shows bookshops near you. Pull down to refresh the list."),
+        ("trash.fill", "Swipe left on a book or recommendation to delete it.")
+    ]
 
-    
-    // 3. ENVIRONMENT
-    // Goes back to BookshelfView after the last card
     @Environment(\.dismiss) private var dismiss
     
     // 4. VIEW
@@ -48,84 +48,34 @@ struct RecommendationsView: View {
         ScrollView {
             
             VStack(spacing: 24) {
+            
+                if isGenerating {
                 
-                // Old cards stay hidden while new ones are generating
-                if isGenerating == false, let recommendation = currentRecommendation {
+                    TimelineView(.periodic(from: tipsStartDate, by: Self.tipInterval)) { context in
                     
-                    // Number
-                    Text("\(index + 1) of \(sortedRecommendations.count)")
-                        .foregroundStyle(Color.brandPrimary)
+                        let index = tipIndex(at: context.date)
                     
-                    // Book Cover (adjust to be larger
-                    HStack(spacing: 16) {
-                        
-                        // dislike
-                        Button {
-                            swipe(recommendation, as: .dislike)
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.title2)
-                                .foregroundStyle(Color.black)
+                        ZStack {
+                            DisplayTipCard(icon: Self.tips[index].icon, tip: Self.tips[index].tip)
+                                .id(index)
+                                .transition(.opacity)
                         }
-                        .accessibilityLabel("Dislike")
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.extraLarge)
-                        .tint(Color.white)
-                        .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
-                        
-                        BookCoverView(urlString: recommendation.book.coverImage, cornerRadius: 8)
-                            .frame(width: 180)
-                            .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
-                        
-                        // like
-                        Button {
-                            swipe(recommendation, as: .liked)
-                        } label: {
-                            Image(systemName: "heart.fill")
-                                .font(.title2)
-                                .foregroundStyle(Color.white)
-                        }
-                        .accessibilityLabel("Like")
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.extraLarge)
-                        .tint(Color.brandSurface)
-                        .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+                        .animation(.easeInOut, value: index)
                     }
-                    
-                    // --- TITLE AND AUTHOR
-                    VStack(spacing: 6) {
-                        
-                        // Title
-                        Text(recommendation.book.title)
-                            .font(.title.bold())
-                        
-                        // Author
-                        if let formattedAuthors = recommendation.book.formattedAuthors {
-                            Text(formattedAuthors)
-                                .font(.headline)
-                        }
-                    }
-                    .foregroundStyle(Color.brandPrimary)
-                    
-                    NavigationLink("View Book") {
-                        BookView(recommendation: recommendation)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-                    
-                    // Recommendation reasoning
-                    reasonSection("Reason for Recommendation", text: recommendation.reason)
+                
+                } else if shelf.recommendations.isEmpty {
+                    ContentUnavailableView(
+                        "No Recommendations",
+                        systemImage: "sparkles",
+                        description: Text("Generated recommendations will appear here.")
+                    )
                 }
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 24)
-            // FULL WIDTH: without this the ScrollView shrinks to its content, which is empty while generating
+            .padding(24)
             .frame(maxWidth: .infinity)
         }
+        .defaultScrollAnchor(.center, for: .alignment)
         
         // BACKGROUND
         .background(Color.brandBackground)
@@ -135,24 +85,13 @@ struct RecommendationsView: View {
         
         // HIDE THE TAB BAR ON THIS PAGE
         .toolbar(.hidden, for: .tabBar)
-        
-        // SPINNER while generating (even if old recommendations exist), otherwise the empty message
-        .overlay {
-            if isGenerating {
-                ProgressView("Generating recommendations…")
-            } else if shelf.recommendations.isEmpty {
-                ContentUnavailableView(
-                    "No Recommendations",
-                    systemImage: "sparkles",
-                    description: Text("Generated recommendations will appear here.")
-                )
-            }
-        }
         .navigationTitle("Recommendations")
         
         // ERROR ALERT
         .alert(alertTitle, isPresented: $isShowingAlert) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {
+                dismiss()
+            }
         } message: {
             Text(alertMessage)
         }
@@ -165,54 +104,12 @@ struct RecommendationsView: View {
     }
 
     /**
-     SORTED RECOMMENDATIONS
-     The shelf's recommendations in the order they were created, so the same index always gives the same card.
+     TODO
      */
-    private var sortedRecommendations: [Recommendation] {
-        shelf.recommendations.sorted { $0.createdAt < $1.createdAt }
-    }
-
-    /**
-     CURRENT RECOMMENDATION
-     The recommendation at the index, or nil once every card has been shown.
-     */
-    private var currentRecommendation: Recommendation? {
-        sortedRecommendations.indices.contains(index) ? sortedRecommendations[index] : nil
-    }
-
-    /**
-     REASON SECTION
-     A heading with one reason under it, styled like the synopsis in BookView. Hidden if the text is missing.
-     */
-    @ViewBuilder
-    private func reasonSection(_ title: String, text: String?) -> some View {
-        
-        if let text, text.isEmpty == false {
-            
-            VStack(spacing: 8) {
-                
-                Text(title)
-                    .font(.title2.bold())
-                    .foregroundStyle(Color.brandPrimary)
-                
-                Text(text)
-            }
-        }
-    }
-    
-    /**
-     SWIPE
-     Saves the like or dislike, moves to the next card, and goes back to the shelf after the last one.
-     */
-    private func swipe(_ recommendation: Recommendation, as state: SwipeState) {
-        
-        recommendation.swipeState = state
-        index += 1
-        
-        // LAST CARD DONE: back to BookshelfView
-        if index >= sortedRecommendations.count {
-            dismiss()
-        }
+    private func tipIndex(at date: Date) -> Int {
+        let elapsed = date.timeIntervalSince(tipsStartDate)
+        let tipsShown = Int(elapsed / Self.tipInterval)
+        return tipsShown % Self.tips.count
     }
     
     /**
@@ -233,6 +130,7 @@ struct RecommendationsView: View {
             let result = try await recommendationProvider.generate(for: shelf)
             shelf.replaceRecommendations(recommendations: result.recommendations, axis: result.axis)
             hasGenerated = true
+            dismiss()
             
         } catch is CancellationError {
             // Page was closed mid-generation. Nothing to show.
@@ -247,4 +145,40 @@ struct RecommendationsView: View {
             isShowingAlert = true
         }
     }
+}
+
+/**
+ Shows one display tip.
+ */
+struct DisplayTipCard: View {
+    
+    let icon: String
+    let tip: String
+    
+    @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 40
+    
+    var body: some View {
+        
+        VStack {
+            Image(systemName: icon)
+                .font(.system(size: min(iconSize, 72)))
+                .accessibilityHidden(true)
+            
+            Text("Did you Know?")
+                .font(.title2)
+                .fontWeight(.bold)
+            
+            Text(tip)
+                .font(.callout)
+            
+            Spacer()
+            
+            ProgressView()
+
+        }
+        .foregroundStyle(Color.brandPrimary)
+        .accessibilityElement(children: .combine)
+        
+    }
+    
 }

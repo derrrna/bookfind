@@ -35,7 +35,6 @@ enum LocationError: LocalizedError {
 @MainActor
 final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
-    
     // Allows us to pass in a Result and a error returning nothing
     typealias Completion = (Result<CLLocationCoordinate2D, LocationError>) -> Void
     
@@ -43,7 +42,6 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var completion: Completion?
     private var timeoutTask: Task<Void, Never>?
-    
     
     override init() {
         super.init()

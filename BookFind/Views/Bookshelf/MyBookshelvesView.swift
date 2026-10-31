@@ -66,7 +66,6 @@ struct MyBookshelvesView: View {
                 ForEach(SortOptions.allCases) { option in
                     Text(option.title)
                         .tag(option)
-                        .foregroundStyle(Color.accentColor)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -75,7 +74,6 @@ struct MyBookshelvesView: View {
             .listRowInsets(.init(top: verticalSizeClass == .compact ? 4 : 16, leading: 24, bottom: verticalSizeClass == .compact ? 4 : 8, trailing: 24))
             .listRowSeparator(.hidden)
             .pickerStyle(.menu)
-            .tint(Color.accentColor)
         
             // --- ACTUAL BOOKSHELVES
             Section {

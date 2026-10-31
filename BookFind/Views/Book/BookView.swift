@@ -118,7 +118,15 @@ struct BookView: View {
         .navigationTitle("View Book")
         // For landscape,(light mode): dark title on the white screen. Otherwise light title on the dark header.
         .toolbarColorScheme(isLandscape && colorScheme == .light ? .light : .dark, for: .navigationBar)
-        
+
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("View Book")
+                    .font(.headline)
+                    .foregroundStyle(headerTextColour)
+            }
+        }
+
         // HIDE THE TAB BAR ON THIS PAGE
         .toolbar(.hidden, for: .tabBar)
     }
@@ -166,6 +174,7 @@ struct BookView: View {
             VStack(spacing: 6) {
                 Text(book.title)
                     .font(.title2.bold())
+                    .foregroundStyle(headerTextColour)
                 if let formattedAuthors = book.formattedAuthors {
                     Text(formattedAuthors)
                         .font(.headline)
@@ -191,7 +200,6 @@ struct BookView: View {
                 }
 
             }
-            .foregroundStyle(headerTextColour)
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -249,18 +257,7 @@ struct BookView: View {
         if let text, text.isEmpty == false {
             
             // Same look and sizes as the shelf's Shared Conflict card
-            VStack(alignment: .leading, spacing: 4) {
-                
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(Color.brandPrimary)
-                
-                Text(text)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .outlinedCard()
+            OutlinedTextCard(title: title, text: Text(text))
         }
     }
 }

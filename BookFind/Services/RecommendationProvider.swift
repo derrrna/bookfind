@@ -46,7 +46,7 @@ struct RecommendationProvider {
         1. Read: the bookshelf is in <bookshelf>, title and author only.
         2. Reduce: for each book, reduce it to the human situation it is about. Not plot, not genre.
         3. Find the axis: find what repeats across ALL the books, not just two or three. Discard anything that only matches a subset. Name that repeat as an axis with two poles, not a topic word.
-        4. Recommend: recommend 5 books that sit on the same axis but occupy positions the shelf does not already have, with a secondary match on form and register.
+        4. Recommend: recommend \(recommendationCount) books that sit on the same axis but occupy positions the shelf does not already have, with a secondary match on form and register.
         </instructions>
 
         <constraints>
@@ -62,14 +62,24 @@ struct RecommendationProvider {
         For each recommended book: the title, the author(s), a reason saying where it sits on the axis and what links it to at least two books from <bookshelf>, and the titles of those shelf books copied exactly as written in <bookshelf>.
         </output_format>
         """
+
+    // Models (For demo use secondaryModel, primary too slow)
+    private static let primaryModel = "gemini-3.8-flash"
+    private static let secondaryModel = "gemini-3.5-flash-lite"
     
+    private static let recommendationCount = 5
+    private static let requestTimeout: TimeInterval = 20
+    
+    // Booksearch for matching
+    private let bookSearch = BookSearch()
+
     // TESTING ------
     
-    // TEMP: thinking test. true = LOW thinking, false = model default. Run each on the same shelf.
+    // TEMP: thinking test. true = LOW thinking, false = model default.
     private static let useLowThinking = false
+    
     // TEMP: true skips Gemini and uses the fixed books below. Set to false when done timing.
     private static let useStub = false
-    // TEMP: the five books from old run
     private static let stub = RecommendationData(
         axis: "TEMP stub axis",
         recommendedBooks: [
@@ -80,8 +90,6 @@ struct RecommendationProvider {
             RecommendationBook(title: "The Death of Ivan Ilyich", authors: ["Leo Tolstoy"], reason: "TEMP", connectedBooks: []),
         ]
     )
-
-    private let bookSearch = BookSearch()
     
     /**
      Generates a list of book recommendations based on a bookshelf.
@@ -95,38 +103,42 @@ struct RecommendationProvider {
         
         let recommendations: RecommendationData
 
-        // TEMP: timer start for the Gemini call
+        // TESTING (time how long)
         let geminiStart = ContinuousClock.now
 
         // GEMINI: any failure (e.g. rate limit reached) shows the "unavailable" message
         do {
-            // TEMP: stub skips Gemini so Google Books can be timed without using quota
+            // TESTING (avoids using gemini quota)
             if Self.useStub {
                 recommendations = Self.stub
             } else {
-                recommendations = try await geminiRecommendations(prompt: shelfPrompt)
+                do {
+                    // FOR DEMO use gemini 3.5, 3.8 too slow
+                    recommendations = try await geminiRecommendations(prompt: shelfPrompt, modelName: Self.secondaryModel)
+                } catch {
+                    guard Task.isCancelled == false else { throw error }
+                    print("TEMP FALLBACK:", error)
+                    recommendations = try await geminiRecommendations(prompt: shelfPrompt, modelName: Self.primaryModel)
+                }
             }
         } catch {
             throw RecommendationError.unavailable
         }
 
-        // TEMP: how long Gemini took
         print("TEMP TIME GEMINI:", ContinuousClock.now - geminiStart)
-
-        // TEMP: raw Gemini result, before Google Books matching
+        // Raw Gemini result, before Google Books matching
         print("RECOMMENDATIONS:", recommendations)
         
         // GETTING BOOKS FROM GOOGLE BOOKS
         // Each match becomes a Book + Recommendation (not saved yet)
         var matched: [Recommendation] = []
 
-        // TEMP: timer start for the Google Books matching
+        // TESTING (match time)
         let matchingStart = ContinuousClock.now
         
-        // RESULTS: one slot per recommended book, filled by index so the order matches Gemini's
         var lookups = [GoogleBookData?](repeating: nil, count: recommendations.recommendedBooks.count)
 
-        // START: one child task per book, all running at once (faster)
+        // one child task per book search, all running at once (faster)
         await withTaskGroup(of: (Int, GoogleBookData?).self) { group in
             
             for (index, recommended) in recommendations.recommendedBooks.enumerated() {
@@ -143,7 +155,6 @@ struct RecommendationProvider {
                 }
             }
 
-            // COLLECT: answers arrive in the order they finish, not the order they started
             for await (index, book) in group {
                 lookups[index] = book
             }
@@ -152,9 +163,6 @@ struct RecommendationProvider {
         // EXCLUDED: worked out once, not once per book
         let dislikedBooks = shelf.dislikedRecommendations.map { $0.book }
         let likedBooks = shelf.likedRecommendations.map { $0.book }
-
-        // SHELF TITLES: normalised, for checking Gemini's connectedBooks
-        let shelfTitles = Set(shelf.books.map { normalised($0.title) })
 
         // SAME BATCH: Google IDs already added this round
         var addedIDs = Set<String>()
@@ -169,17 +177,17 @@ struct RecommendationProvider {
             print("TEMP MATCH:", recommended.title, "→", lookup?.title ?? "NO MATCH")
 
             // CONNECTIONS: at least two of the named books must really be on the shelf (replaces the prompt's Validate step)
-            let realConnections = Set(recommended.connectedBooks.map { normalised($0) }).intersection(shelfTitles)
+            let realConnections = connectedShelfBookCount(for: recommended, on: shelf)
 
             guard let googleBook = lookup,
-                  Self.useStub || realConnections.count >= 2,
+                  Self.useStub || realConnections >= 2,
                   shelf.books.contains(where: { $0.isSameBook(as: googleBook) }) == false,
                   dislikedBooks.contains(where: { $0.isSameBook(as: googleBook) }) == false,
                   likedBooks.contains(where: { $0.isSameBook(as: googleBook) }) == false,
                   addedIDs.insert(googleBook.id).inserted
             else {
                 // TEMP: why a found book was dropped
-                if lookup != nil { print("TEMP DROPPED:", recommended.title, "connections:", realConnections.count) }
+                if lookup != nil { print("TEMP DROPPED:", recommended.title, "connections:", realConnections) }
                 continue
             }
 
@@ -226,7 +234,7 @@ struct RecommendationProvider {
             fullPrompt += "\n\n<liked>\nThe reader liked these earlier recommendations. Treat them as part of their taste, but do not recommend them again:\n" + likedList + "\n</liked>"
         }
         
-        // DISLIKED: last in the prompt, since Gemini can drop "do not" rules that come early in a long prompt
+        // DISLIKED
         let dislikedList = shelf.dislikedRecommendations
             .map { bookLine(for: $0.book) }
             .joined(separator: "\n")
@@ -235,7 +243,6 @@ struct RecommendationProvider {
             fullPrompt += "\n\n<disliked>\nThe reader disliked these earlier recommendations. Do not recommend them again:\n" + dislikedList + "\n</disliked>"
         }
 
-        // ANCHOR: Google's guide suggests a transition line after the data
         fullPrompt += "\n\nBased on the books above, follow <instructions> and <constraints>."
 
         return fullPrompt
@@ -248,6 +255,13 @@ struct RecommendationProvider {
     private func bookLine(for book: Book) -> String {
         let authors = (book.authors ?? []).joined(separator: ", ")
         return authors.isEmpty ? book.title : "\(book.title), \(authors)"
+    }
+    
+    private func connectedShelfBookCount(for recommended: RecommendationBook, on shelf: Bookshelf) -> Int {
+        let namedBooks = Set(recommended.connectedBooks.map { normalised($0) })
+        return shelf.books.filter { book in
+            namedBooks.contains(normalised(book.title)) || namedBooks.contains(normalised(bookLine(for: book)))
+        }.count
     }
     
     /**
@@ -263,7 +277,7 @@ struct RecommendationProvider {
      GEMINI RECOMMENDATIONS
      Sends the prompt to Gemini (through Firebase) and decodes its JSON reply into RecommendationData.
      */
-    private func geminiRecommendations(prompt: String) async throws -> RecommendationData {
+    private func geminiRecommendations(prompt: String, modelName: String) async throws -> RecommendationData {
         
         print(ContinuousClock.now)
         
@@ -281,20 +295,21 @@ struct RecommendationProvider {
         let jsonSchema = Schema.object(
             properties: [
                 "axis": .string(description: "What every book on the shelf has in common, written as 'X vs. Y' in plain everyday words, one short sentence at most. Never a single topic word."),
-                "recommendedBooks": .array(items: book, minItems: 5, maxItems: 5),
+                "recommendedBooks": .array(items: book, minItems: Self.recommendationCount, maxItems: Self.recommendationCount),
             ]
         )
         
         // MODEL: Gemini Developer API (free tier), replying as JSON in the shape above
         let ai = FirebaseAI.firebaseAI(backend: .googleAI())
         let model = ai.generativeModel(
-            modelName: "gemini-3.8-flash",
+            modelName: modelName,
             generationConfig: GenerationConfig(
                 responseMIMEType: "application/json",
                 responseSchema: jsonSchema,
                 // TEMP: thinking test. nil = model default (MEDIUM for Flash)
                 thinkingConfig: Self.useLowThinking ? ThinkingConfig(thinkingLevel: .low) : nil
-            )
+            ),
+            requestOptions: RequestOptions(timeout: Self.requestTimeout)
         )
 
         let response = try await model.generateContent(prompt)

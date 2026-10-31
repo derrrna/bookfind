@@ -65,16 +65,10 @@ struct BookshelfView: View {
                 else {
                     
                     // Shows the shelf's shared conflict. Uses card styling
-                    LabeledContent {
-                        Text(formattedAxis)
-                            .font(.callout)
-
-                    } label: {
-                        Text("Your Shelf's Shared Conflict")
-                            .foregroundStyle(.brandPrimary)
-                            .font(.headline)
-                    }
-                    .outlinedCard()
+                    OutlinedTextCard(
+                        title: "Your Shelf's Shared Conflict",
+                        text: Text(formattedAxis)
+                    )
                     .cardRowInsets()
                     
                     ForEach(shelf.visibleRecommendations) { recommendation in
@@ -147,6 +141,7 @@ struct BookshelfView: View {
                 ) {
                     isFindingRecommendations = true
                 }
+                .disabled(shelf.books.isEmpty)
             }
             .headerProminence(.increased)
             .listSectionMargins(.horizontal, ListLayout.sectionSideMargin)

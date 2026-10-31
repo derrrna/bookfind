@@ -58,7 +58,7 @@ struct SearchBookRowView: View {
                     .foregroundStyle(.tertiary)
             } else {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.brandSecondaryText)
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.brandSecondaryText))
             }
         }
     }

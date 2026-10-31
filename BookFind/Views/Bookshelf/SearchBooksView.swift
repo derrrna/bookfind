@@ -38,6 +38,7 @@ struct SearchBooksView: View {
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     
     //TODO: why is this here. other options?
     // Sheet
@@ -121,6 +122,14 @@ struct SearchBooksView: View {
             
             // --- SEARCH TOOL (placement)
             DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
+            
+            if isShowingSelectedSheet == false {
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Selected (\(selectedBooks.count))") {
+                        isShowingSelectedSheet = true
+                    }
+                }
+            }
         }
         
         // SEARCH BAR
@@ -142,6 +151,7 @@ struct SearchBooksView: View {
                 .interactiveDismissDisabled()
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationDetents([Self.collapsedSheetDetent, .medium, .large], selection: $sheetDetent)
+                .presentationBackground(Color(.systemGroupedBackground))
         }
         
     }
@@ -207,11 +217,15 @@ struct SearchBooksView: View {
                 // shrinks the sheet back to the bottom strip, a shortcut for dragging it down
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
-                        sheetDetent = Self.collapsedSheetDetent
+                        if verticalSizeClass == .compact {
+                            isShowingSelectedSheet = false
+                        } else {
+                            sheetDetent = Self.collapsedSheetDetent
+                        }
                     } label: {
                         Image(systemName: "chevron.down")
                     }
-                    .accessibilityLabel("Collapse")
+                    .accessibilityLabel(verticalSizeClass == .compact ? "Close" : "Collapse")
                 }
             }
         }
